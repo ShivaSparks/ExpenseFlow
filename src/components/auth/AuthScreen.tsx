@@ -98,7 +98,10 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
   const [excludeLumpy, setExcludeLumpy] = useState(true);
   const [previewBudgetConfig, setPreviewBudgetConfig] = useState<BudgetConfig>(() => ({
     ...DEFAULT_BUDGET_CONFIG,
-    monthlyBudgetPaise: 1000000,
+    monthlyBudgetPaise: 1200000,
+    monthlyBudgetsByMonth: {
+      [shiftMonthKey(currentMonthKey, -1)]: 900000,
+    },
     duelsByMonth: {},
   }));
 
@@ -211,7 +214,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
 
       {/* Sticky Minimal Header Line (Logo + Title Only) */}
       <header className="sticky top-0 z-30 h-[72px] border-b border-[#EDE8DF]/8 bg-[#07080D]/80 backdrop-blur-xl">
-        <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
+        <div className="max-w-[1380px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
           <div className="inline-flex items-center gap-3">
             <BrandLogoMark />
             <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
@@ -221,7 +224,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
+      <main className="relative z-10 flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
         {/* Top Row: Editorial Welcome + Focused Google Auth */}
         <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center">
           <motion.section
@@ -420,7 +423,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             embedded
           />
 
-          <div className="min-[900px]:pl-[176px] p-4 sm:p-6 lg:p-8">
+          <div className="px-4 sm:px-6 min-[900px]:pl-[204px] min-[900px]:pr-8 pt-6 pb-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={previewMonth}
