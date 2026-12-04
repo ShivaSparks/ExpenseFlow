@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Camera, Check, KeyRound, LogOut, Pencil, Trash2 } from 'lucide-react';
+import { Camera, Check, LogOut, Pencil, Trash2 } from 'lucide-react';
 import { authService, expenseRepository } from '../../data/repositoryClient';
-import { updateAuthenticatedPassword } from '../../data/supabaseRepository';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { isSafeAvatarSrc, sanitizeAvatarFile } from '../../lib/validation';
 import type { UserProfile } from '../../types/domain';
@@ -24,9 +23,6 @@ export function ProfileMenu({ profile, onNotify, onSignedOut }: ProfileMenuProps
   const [open, setOpen] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(profile.name);
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [pwBusy, setPwBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -101,21 +97,6 @@ export function ProfileMenu({ profile, onNotify, onSignedOut }: ProfileMenuProps
       onNotify('Reverted to initials icon', 'neutral');
     } catch (err: unknown) {
       onNotify(err instanceof Error ? err.message : 'Could not remove icon', 'coral');
-    }
-  };
-
-  const handleSetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPwBusy(true);
-    try {
-      await updateAuthenticatedPassword(newPassword);
-      setNewPassword('');
-      setShowPasswordForm(false);
-      onNotify('Password saved. You can now sign in with email + password or Google.', 'lime');
-    } catch (err: unknown) {
-      onNotify(err instanceof Error ? err.message : 'Could not update password.', 'coral');
-    } finally {
-      setPwBusy(false);
     }
   };
 
@@ -264,48 +245,6 @@ export function ProfileMenu({ profile, onNotify, onSignedOut }: ProfileMenuProps
                 </button>
               )}
             </div>
-
-            {/* Optional password setup for authenticated Google accounts */}
-            {isSupabaseConfigured && (
-              <div className="py-2 border-b border-[#EDE8DF]/8 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPasswordForm((v) => !v)}
-                  className="w-full min-h-[34px] rounded-xl flex items-center justify-between px-2.5 text-xs font-medium text-[#8E92A4] hover:text-[#EDE8DF] hover:bg-[#EDE8DF]/6 transition-colors cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <KeyRound className="w-3.5 h-3.5 text-[var(--accent)]" />
-                    {showPasswordForm ? 'Hide password setup' : 'Set login password'}
-                  </span>
-                </button>
-
-                {showPasswordForm && (
-                  <form
-                    onSubmit={(ev) => void handleSetPassword(ev)}
-                    className="rounded-xl bg-[#0B0B10]/85 border border-[#EDE8DF]/10 p-2.5 space-y-2"
-                  >
-                    <input
-                      id="profile-new-password"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={10}
-                      required
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="New password (min 10 chars)"
-                      className="w-full min-h-[34px] rounded-lg bg-[#14141F] border border-[#EDE8DF]/12 px-2.5 text-xs text-[#EDE8DF] focus:outline-none focus:border-[var(--accent-border)]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={pwBusy || newPassword.length < 10}
-                      className="w-full min-h-[34px] rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] disabled:opacity-40 text-xs font-semibold transition-all cursor-pointer"
-                    >
-                      {pwBusy ? 'Saving...' : 'Save password'}
-                    </button>
-                  </form>
-                )}
-              </div>
-            )}
 
             {/* Instant Sign out */}
             <div className="pt-2">
