@@ -132,7 +132,7 @@ describe('CSV formula injection neutralization', () => {
 describe('Deployment & privacy invariants in client codebase', () => {
   it('never leaks service role keys or unapproved signup flows in public UI', () => {
     expect(authScreenRaw).not.toMatch(/auth\.signUp\s*\(/);
-    expect(authScreenRaw).toContain('Google is the supported public registration method.');
+    expect(authScreenRaw).toContain('Google is the supported public registration method');
     expect(profileMenuRaw).toContain('aria-label="Edit display name"');
     expect(profileMenuRaw).toContain('handleInstantSignOut');
     expect(profileMenuRaw).toContain('id="profile-avatar-upload"');

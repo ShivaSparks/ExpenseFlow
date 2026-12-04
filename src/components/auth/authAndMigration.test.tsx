@@ -72,7 +72,7 @@ import { inspectLegacyIndexedDB, LocalMigrationPrompt } from './LocalMigrationPr
 import { ProfileMenu } from '../layout/ProfileMenu';
 
 describe('Authentication Screen & Account Menu UI', () => {
-  it('renders the red-accent welcome hero, segmented tabs, Google OAuth, and password toggle', () => {
+  it('renders the red-accent welcome hero, segmented tabs, and Google-only auth', () => {
     const html = renderToStaticMarkup(
       createElement(AuthScreen, {
         availability: { state: 'NORMAL', registration_mode: 'open', maintenance_message: '' },
@@ -82,18 +82,14 @@ describe('Authentication Screen & Account Menu UI', () => {
     expect(html).toContain('Your money.');
     expect(html).toContain('Your clarity.');
     expect(html).toContain('Daily Safe Pace');
-    expect(html).toContain('5-Second Clarity');
-    expect(html).toContain('Isolated Ledgers');
-    expect(html).toContain('Portable Statements');
     expect(html).toContain('Expense');
     expect(html).toContain('Continue with Google');
     expect(html).toContain('role="tablist"');
     expect(html).toContain('Login');
     expect(html).toContain('Create account');
-    expect(html).toContain('type="email"');
-    expect(html).toContain('type="password"');
-    expect(html).toContain('aria-label="Show password"');
-    expect(html).toContain('Sign in');
+    expect(html).not.toContain('type="password"');
+    expect(html).not.toContain('5-Second Clarity');
+    expect(html).not.toContain('Private Personal Finance');
     expect(html).not.toContain('superuser');
   });
 

@@ -1,25 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  ArrowUpRight,
-  BarChart3,
-  Eye,
-  EyeOff,
-  FileSpreadsheet,
-  Lock,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
-import {
-  claimInviteForSignup,
-  signInWithEmailPassword,
-  signInWithGoogleOAuth,
-} from '../../data/supabaseRepository';
-import { ENV } from '../../env';
+import { ArrowUpRight, ShieldAlert } from 'lucide-react';
+import { claimInviteForSignup, signInWithGoogleOAuth } from '../../data/supabaseRepository';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import type { AppAvailability } from '../../types/domain';
-import { TurnstileWidget } from './TurnstileWidget';
 
 interface AuthScreenProps {
   availability: AppAvailability;
@@ -86,16 +70,11 @@ function BrandLogoMark() {
 
 export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
   const [tab, setTab] = useState<AuthTab>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [inviteUnlocked, setInviteUnlocked] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const authPanelRef = useRef<HTMLDivElement>(null);
 
   if (availability.state === 'MAINTENANCE') {
     return (
@@ -123,12 +102,6 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
       </div>
     );
   }
-
-  const jumpToAuthTab = (nextTab: AuthTab) => {
-    setTab(nextTab);
-    setErrorMsg(null);
-    authPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
 
   const handleGoogleAuth = async () => {
     setErrorMsg(null);
@@ -166,28 +139,11 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
     }
   };
 
-  const handlePasswordSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    if (ENV.TURNSTILE_SITE_KEY && !captchaToken) {
-      setErrorMsg('Please complete the verification check first.');
-      return;
-    }
-    setBusy(true);
-    try {
-      await signInWithEmailPassword(email, password, captchaToken);
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Invalid email or password.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const regClosed = availability.registration_mode === 'closed';
   const inviteOnly = availability.registration_mode === 'invite_only';
 
   return (
-    <div className="min-h-dvh relative flex flex-col bg-[#07080D] text-[#EDE8DF] overflow-x-hidden">
+    <div className="min-h-dvh relative flex flex-col justify-between bg-[#07080D] text-[#EDE8DF] overflow-x-hidden">
       {/* Ambient Editorial Crimson Glows & Architectural Grid */}
       <div
         aria-hidden="true"
@@ -203,50 +159,19 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
       />
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-editorial-grid opacity-50" />
 
-      {/* Top Editorial Navigation Bar */}
-      <header className="sticky top-0 z-30 h-[72px] border-b border-[#EDE8DF]/8 bg-[#07080D]/80 backdrop-blur-xl">
-        <div className="max-w-[1220px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-3">
-            <BrandLogoMark />
-            <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
-              Expense<span className="text-[#EF4444]">FLOW</span>
-            </span>
-          </div>
-
-          <nav aria-label="Landing sections" className="hidden md:flex items-center gap-7 text-xs font-medium text-[#9CA3B5]">
-            <a href="#clarity" className="hover:text-[#EDE8DF] transition-colors">
-              Clarity
-            </a>
-            <a href="#isolation" className="hover:text-[#EDE8DF] transition-colors">
-              Privacy
-            </a>
-            <a href="#exports" className="hover:text-[#EDE8DF] transition-colors">
-              Exports
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => jumpToAuthTab('login')}
-              className="min-h-[38px] px-3.5 rounded-full text-xs font-semibold text-[#EDE8DF] hover:bg-[#EDE8DF]/8 transition-colors cursor-pointer"
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={() => jumpToAuthTab('signup')}
-              className="min-h-[38px] px-4 rounded-full bg-[#EF4444] hover:brightness-110 text-xs font-semibold text-white shadow-[0_0_20px_rgba(239,68,68,0.3)] transition-all cursor-pointer"
-            >
-              Create account
-            </button>
-          </div>
+      {/* Minimal Brand Header */}
+      <header className="relative z-20 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+        <div className="inline-flex items-center gap-3">
+          <BrandLogoMark />
+          <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
+            Expense<span className="text-[#EF4444]">FLOW</span>
+          </span>
         </div>
       </header>
 
-      {/* Main Hero + Interactive Auth Card */}
-      <main className="relative z-10 flex-1 w-full max-w-[1220px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16 space-y-16 sm:space-y-20">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-10 lg:gap-12 items-center">
+      {/* Main Centered Hero + Google Auth Card */}
+      <main className="relative z-10 flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-10 flex items-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-10 lg:gap-12 items-center">
           {/* Left: Welcome Hero + Editorial Preview Stage */}
           <motion.section
             initial={{ opacity: 0, y: 16 }}
@@ -255,22 +180,17 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             className="space-y-7 text-center lg:text-left"
           >
             <div className="space-y-4">
-              <p className="inline-flex items-center gap-2 rounded-full bg-[#EF4444]/10 border border-[#EF4444]/30 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FCA5A5]">
-                <Sparkles className="w-3.5 h-3.5 text-[#EF4444]" />
-                Private Personal Finance Ledger
-              </p>
-
               <h1 className="font-serif-display text-5xl sm:text-6xl lg:text-[4.25rem] leading-[1.01] tracking-tight text-[#EDE8DF]">
                 Your money.{' '}
                 <span className="italic text-[#EF4444] block sm:inline">Your clarity.</span>
               </h1>
 
               <p className="text-sm sm:text-base text-[#9CA3B5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                A quiet, editorial personal finance workspace crafted to expose spending leaks in five seconds — with exact paise accounting, rhythmic daily pacing, and strict account-level privacy.
+                Track daily expenses with quiet discipline, spot spending leaks in five seconds, and keep your monthly pace effortless.
               </p>
             </div>
 
-            {/* Editorial Showcase Bento Preview (Visual App Craft) */}
+            {/* Editorial Showcase Bento Preview */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-xl mx-auto lg:mx-0 text-left">
               <div className="rounded-2xl bg-[#10121B]/85 border border-[#EDE8DF]/12 p-4 space-y-3 shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
                 <div className="flex items-center justify-between">
@@ -316,13 +236,12 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             </div>
           </motion.section>
 
-          {/* Right: Segmented Auth Card */}
+          {/* Right: Segmented Google Auth Card */}
           <motion.div
-            ref={authPanelRef}
             initial={{ opacity: 0, y: 18, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.38, delay: 0.06, ease: 'easeOut' }}
-            className="w-full max-w-[448px] mx-auto rounded-3xl bg-[#0F111A]/92 backdrop-blur-2xl border border-[#EDE8DF]/14 p-6 sm:p-7 shadow-[0_28px_90px_rgba(0,0,0,0.8)] space-y-5 relative overflow-hidden"
+            className="w-full max-w-[430px] mx-auto rounded-3xl bg-[#0F111A]/92 backdrop-blur-2xl border border-[#EDE8DF]/14 p-6 sm:p-7 shadow-[0_28px_90px_rgba(0,0,0,0.8)] space-y-5 relative overflow-hidden"
           >
             <div
               aria-hidden="true"
@@ -390,83 +309,22 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                   transition={{ duration: 0.16, ease: 'easeOut' }}
                   className="relative z-10 space-y-4"
                 >
+                  <div className="space-y-1">
+                    <h2 className="font-serif-display text-2xl text-[#EDE8DF]">Welcome back</h2>
+                    <p className="text-xs text-[#8E92A4] leading-relaxed">
+                      Sign in with your Google account to open your expense dashboard.
+                    </p>
+                  </div>
+
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void handleGoogleAuth()}
-                    className="w-full min-h-[48px] rounded-2xl bg-[#EDE8DF] hover:bg-white text-[#0B0B10] font-semibold text-sm flex items-center justify-center gap-2.5 shadow-sm disabled:opacity-50 transition-all cursor-pointer"
+                    className="w-full min-h-[50px] rounded-2xl bg-[#EF4444] hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] disabled:opacity-50 transition-all cursor-pointer"
                   >
                     <GoogleMark />
-                    <span>Continue with Google</span>
+                    <span>{busy ? 'Redirecting...' : 'Continue with Google'}</span>
                   </button>
-
-                  <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#6E7385]">
-                    <span className="h-px flex-1 bg-[#EDE8DF]/10" />
-                    <span>or sign in with email</span>
-                    <span className="h-px flex-1 bg-[#EDE8DF]/10" />
-                  </div>
-
-                  <form onSubmit={(e) => void handlePasswordSignIn(e)} className="space-y-3.5">
-                    <label htmlFor="auth-login-email" className="block space-y-1.5">
-                      <span className="text-[11px] uppercase tracking-wider text-[#8E92A4] font-semibold">
-                        Email address
-                      </span>
-                      <input
-                        id="auth-login-email"
-                        type="email"
-                        required
-                        autoComplete="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@gmail.com"
-                        className="w-full min-h-[44px] rounded-xl bg-[#08090E]/95 border border-[#EDE8DF]/14 px-3.5 text-sm text-[#EDE8DF] placeholder:text-[#5B5F71] focus:outline-none focus:border-[#EF4444]/70 transition-colors"
-                      />
-                    </label>
-
-                    <label htmlFor="auth-login-password" className="block space-y-1.5">
-                      <span className="text-[11px] uppercase tracking-wider text-[#8E92A4] font-semibold">
-                        Password
-                      </span>
-                      <div className="relative">
-                        <input
-                          id="auth-login-password"
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          autoComplete="current-password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Enter your password"
-                          className="w-full min-h-[44px] rounded-xl bg-[#08090E]/95 border border-[#EDE8DF]/14 pl-3.5 pr-11 text-sm text-[#EDE8DF] placeholder:text-[#5B5F71] focus:outline-none focus:border-[#EF4444]/70 transition-colors"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((prev) => !prev)}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-[#8E92A4] hover:text-[#EDE8DF] hover:bg-[#EDE8DF]/8 transition-colors cursor-pointer"
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </label>
-
-                    <TurnstileWidget
-                      onToken={(tok) => setCaptchaToken(tok)}
-                      onExpire={() => setCaptchaToken(undefined)}
-                    />
-
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="w-full min-h-[48px] rounded-2xl bg-[#EF4444] hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_0_28px_rgba(239,68,68,0.34)] transition-all cursor-pointer"
-                    >
-                      <Lock className="w-4 h-4" />
-                      <span>{busy ? 'Signing in...' : 'Sign in'}</span>
-                    </button>
-                  </form>
-
-                  <p className="text-[11px] text-[#7C8096] text-center leading-relaxed pt-1">
-                    Email/password login works once you set a password in your account menu. Forgot your password? Sign in with Google to set a new one.
-                  </p>
                 </motion.div>
               ) : (
                 <motion.div
@@ -479,12 +337,10 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                   transition={{ duration: 0.16, ease: 'easeOut' }}
                   className="relative z-10 space-y-4"
                 >
-                  <div className="rounded-2xl bg-[#08090E]/90 border border-[#EDE8DF]/10 p-4 space-y-2">
-                    <p className="text-xs font-semibold text-[#EDE8DF]">
-                      Google is the supported public registration method.
-                    </p>
+                  <div className="space-y-1">
+                    <h2 className="font-serif-display text-2xl text-[#EDE8DF]">Get started</h2>
                     <p className="text-xs text-[#8E92A4] leading-relaxed">
-                      Start your private ExpenseFLOW ledger cleanly with your Google account. Once signed in, you can optionally set a login password from the top-right account menu.
+                      Google is the supported public registration method for ExpenseFLOW.
                     </p>
                   </div>
 
@@ -533,16 +389,12 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                       type="button"
                       disabled={busy || regClosed}
                       onClick={() => void handleGoogleAuth()}
-                      className="w-full min-h-[48px] rounded-2xl bg-[#EF4444] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] transition-all cursor-pointer"
+                      className="w-full min-h-[50px] rounded-2xl bg-[#EF4444] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] transition-all cursor-pointer"
                     >
                       <GoogleMark />
-                      <span>Continue with Google</span>
+                      <span>{busy ? 'Redirecting...' : 'Continue with Google'}</span>
                     </button>
                   )}
-
-                  <p className="text-[11px] text-[#7C8096] text-center leading-relaxed">
-                    Open email/password signup is disabled so every account remains securely linked to a verified Google identity.
-                  </p>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -560,43 +412,10 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             )}
           </motion.div>
         </div>
-
-        {/* Below-Hero 3-Pillar Editorial Showcase */}
-        <section aria-label="Key capabilities" className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 pt-4 border-t border-[#EDE8DF]/8">
-          <div id="clarity" className="rounded-3xl bg-[#0E1019]/75 border border-[#EDE8DF]/10 p-6 space-y-2.5">
-            <span className="w-9 h-9 rounded-xl bg-[#EF4444]/14 border border-[#EF4444]/30 flex items-center justify-center text-[#EF4444]">
-              <BarChart3 className="w-4 h-4" />
-            </span>
-            <h2 className="font-serif-display text-2xl text-[#EDE8DF]">5-Second Clarity</h2>
-            <p className="text-xs sm:text-sm text-[#8E92A4] leading-relaxed">
-              Interactive month wheel, Monday-to-Sunday pacing bars, and category discipline without spreadsheet bloat.
-            </p>
-          </div>
-
-          <div id="isolation" className="rounded-3xl bg-[#0E1019]/75 border border-[#EDE8DF]/10 p-6 space-y-2.5">
-            <span className="w-9 h-9 rounded-xl bg-[#EF4444]/14 border border-[#EF4444]/30 flex items-center justify-center text-[#EF4444]">
-              <ShieldCheck className="w-4 h-4" />
-            </span>
-            <h2 className="font-serif-display text-2xl text-[#EDE8DF]">Isolated Ledgers</h2>
-            <p className="text-xs sm:text-sm text-[#8E92A4] leading-relaxed">
-              Every transaction, budget, and category is scoped strictly to your authenticated identity with PostgreSQL Row-Level Security.
-            </p>
-          </div>
-
-          <div id="exports" className="rounded-3xl bg-[#0E1019]/75 border border-[#EDE8DF]/10 p-6 space-y-2.5">
-            <span className="w-9 h-9 rounded-xl bg-[#EF4444]/14 border border-[#EF4444]/30 flex items-center justify-center text-[#EF4444]">
-              <FileSpreadsheet className="w-4 h-4" />
-            </span>
-            <h2 className="font-serif-display text-2xl text-[#EDE8DF]">Portable Statements</h2>
-            <p className="text-xs sm:text-sm text-[#8E92A4] leading-relaxed">
-              Safe browser-to-cloud IndexedDB migration on first login, exact integer paise math, plus clean PDF, CSV, and JSON exports.
-            </p>
-          </div>
-        </section>
       </main>
 
-      <footer className="relative z-10 border-t border-[#EDE8DF]/8 py-5 px-4 sm:px-6 text-center text-xs text-[#6E7385]">
-        ExpenseFLOW — Built for calm financial clarity.
+      <footer className="relative z-10 py-5 px-4 sm:px-6 text-center text-xs text-[#5B5F71]">
+        ExpenseFLOW
       </footer>
     </div>
   );
