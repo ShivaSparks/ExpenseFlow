@@ -58,7 +58,7 @@ export function MonthWheel({
   const mobileLabelRadius = 142;
   const mobileRimRadius = 180;
   const mobileFocalAngleDeg = -90;
-  const mobileStepAngleDeg = 29;
+  const mobileStepAngleDeg = 31;
 
   const dialRef = useRef<HTMLDivElement>(null);
   const mobileDialRef = useRef<HTMLDivElement>(null);
@@ -237,7 +237,7 @@ export function MonthWheel({
       const rad = (angleDeg * Math.PI) / 180;
       const x = mobileArcCenter.x + mobileLabelRadius * Math.cos(rad);
       const y = mobileArcCenter.y + mobileLabelRadius * Math.sin(rad);
-      const visible = angleDeg >= -152 && angleDeg <= -28;
+      const visible = angleDeg >= -134 && angleDeg <= -46;
       const distFromFocal = Math.abs(angleDeg - mobileFocalAngleDeg);
       return {
         monthKey: mk,
@@ -543,7 +543,7 @@ export function MonthWheel({
             {mobileArcItems.map((item) => {
               const isFocal = item.monthKey === mobilePreviewMonth;
               const proximityOpacity = item.visible
-                ? clamp(1 - (item.distFromFocal / 68) * 0.72, 0.22, 1)
+                ? clamp(1 - (item.distFromFocal / 48) * 0.65, 0.25, 1)
                 : 0;
               const scale = isFocal ? 1.06 : item.visible ? 0.87 : 0.7;
 

@@ -30,13 +30,13 @@ export function TopBar({
 
   return (
     <header
-      className={`sticky top-0 z-40 h-[72px] border-b backdrop-blur-xl transition-colors ${
+      className={`sticky top-0 z-40 min-[700px]:h-[72px] border-b backdrop-blur-xl transition-colors ${
         isSpidey
           ? 'border-[#EF4444]/20 bg-[#070912]/82'
           : 'border-[#EDE8DF]/8 bg-[#0B0B10]/75'
       }`}
     >
-      <div className="relative w-full h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div className="relative w-full h-[60px] min-[700px]:h-full px-3.5 sm:px-6 flex items-center justify-between gap-3 sm:gap-4">
         {/* Cornermost Left: Enlarged Brand Logo */}
         <button
           type="button"
@@ -94,6 +94,22 @@ export function TopBar({
         <div className="flex items-center">
           <ProfileMenu profile={profile} onNotify={onNotify} onSignedOut={onSignedOut} />
         </div>
+      </div>
+
+      {/* Mobile & Compact Narrow Window Nav (< 700px) */}
+      <div className="min-[700px]:hidden px-3.5 pb-2.5 flex items-center justify-center border-t border-[#EDE8DF]/6 pt-2">
+        <SegmentedControl
+          options={NAV_OPTIONS}
+          value={page}
+          onChange={(next, rect) =>
+            onNavigate(
+              next,
+              rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : undefined
+            )
+          }
+          layoutId="mobile-top-nav-pill"
+          size="sm"
+        />
       </div>
     </header>
   );
