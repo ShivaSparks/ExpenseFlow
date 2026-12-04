@@ -146,13 +146,15 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
       />
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-editorial-grid opacity-45" />
 
-      {/* Clean Brand Header */}
-      <header className="relative z-20 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-7">
-        <div className="inline-flex items-center gap-3">
-          <BrandLogoMark />
-          <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
-            Expense<span className="text-[#EF4444]">FLOW</span>
-          </span>
+      {/* Minimal Brand Header */}
+      <header className="sticky top-0 z-30 h-[72px] border-b border-[#EDE8DF]/8 bg-[#07080D]/80 backdrop-blur-xl">
+        <div className="max-w-[1200px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
+          <div className="inline-flex items-center gap-3">
+            <BrandLogoMark />
+            <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
+              Expense<span className="text-[#EF4444]">FLOW</span>
+            </span>
+          </div>
         </div>
       </header>
 
