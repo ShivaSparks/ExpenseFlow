@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ShieldAlert } from 'lucide-react';
+import { Hand, ShieldAlert } from 'lucide-react';
 import {
   DEFAULT_BUDGET_CONFIG,
   DEFAULT_CATEGORIES,
@@ -416,33 +416,33 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
               exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.22 } }}
               className="pointer-events-none select-none relative z-20 -mt-5 -mb-5 min-[1024px]:-mb-7"
             >
-              {/* Desktop curved double-loop arrow pointing right onto the rotary wheel */}
-              <div className="hidden min-[1024px]:flex items-start gap-2.5 ml-[128px]">
+              {/* Desktop curved double-loop arrow pointing prominently onto the rotary wheel */}
+              <div className="hidden min-[1024px]:flex items-start gap-3 ml-[118px]">
                 <motion.svg
-                  viewBox="0 0 230 82"
-                  className="w-[210px] h-[74px] shrink-0 overflow-visible"
+                  viewBox="0 0 360 96"
+                  className="w-[330px] sm:w-[360px] h-[90px] shrink-0 overflow-visible"
                   fill="none"
                   aria-hidden="true"
-                  animate={{ y: [0, -3, 0] }}
-                  transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-                  style={{ filter: 'drop-shadow(0 0 10px rgba(239, 68, 68, 0.45))' }}
+                  animate={{ y: [0, -3.5, 0] }}
+                  transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+                  style={{ filter: 'drop-shadow(0 0 14px rgba(239, 68, 68, 0.6))' }}
                 >
                   <path
-                    d="M 222 10 C 194 10, 170 22, 160 36 C 150 50, 168 56, 174 44 C 179 34, 164 26, 140 35 C 116 44, 96 52, 86 44 C 77 37, 88 26, 98 34 C 107 41, 86 58, 16 68"
+                    d="M 348 12 C 304 12, 268 28, 254 46 C 242 62, 266 68, 272 52 C 278 38, 252 30, 214 42 C 176 54, 152 62, 138 52 C 126 43, 144 30, 156 41 C 168 52, 122 72, 18 82"
                     stroke="#EF4444"
-                    strokeWidth="2.35"
+                    strokeWidth="2.9"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <path
-                    d="M 29 59 L 13 69 L 31 76"
+                    d="M 34 71 L 13 83 L 36 91"
                     stroke="#EF4444"
-                    strokeWidth="2.35"
+                    strokeWidth="2.9"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                 </motion.svg>
-                <span className="font-serif-display italic text-xl text-[#FCA5A5] tracking-wide pt-0.5 whitespace-nowrap">
+                <span className="font-serif-display italic text-xl sm:text-[1.45rem] text-[#FCA5A5] tracking-wide pt-0.5 whitespace-nowrap drop-shadow-[0_0_12px_rgba(239,68,68,0.35)]">
                   Try dialing the wheel
                 </span>
               </div>
@@ -464,7 +464,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
           className="relative rounded-3xl border border-[#EDE8DF]/14 bg-[#0B0B10]/92 shadow-[0_32px_100px_rgba(0,0,0,0.8)] overflow-hidden"
         >
           <div className="flex flex-col min-[1024px]:flex-row items-stretch">
-            <div className="min-[1024px]:w-[196px] shrink-0">
+            <div className="min-[1024px]:w-[196px] shrink-0 relative">
               <MonthWheel
                 months={previewMonths}
                 monthsWithData={monthsWithData}
@@ -477,6 +477,51 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                 theme="spiderman"
                 embedded
               />
+
+              {/* Animated hand-drag gesture gliding along the rotary arc until user dials */}
+              <AnimatePresence>
+                {!hasDialed && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                    aria-hidden="true"
+                    className="hidden min-[1024px]:block pointer-events-none absolute left-0 top-0 w-[196px] h-[196px] z-40"
+                  >
+                    <svg viewBox="0 0 196 196" className="w-full h-full overflow-visible">
+                      <path
+                        d="M 92 48 A 118 118 0 0 1 40 97"
+                        fill="none"
+                        stroke="#EF4444"
+                        strokeOpacity="0.45"
+                        strokeWidth="1.8"
+                        strokeDasharray="4 4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <motion.div
+                      animate={{
+                        x: [92, 74, 42, 74, 92],
+                        y: [46, 74, 97, 74, 46],
+                        rotate: [-14, -6, 6, -6, -14],
+                      }}
+                      transition={{
+                        duration: 2.8,
+                        repeat: Infinity,
+                        ease: 'easeInOut',
+                      }}
+                      className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2"
+                    >
+                      <span className="relative flex items-center justify-center w-8 h-8">
+                        <span className="absolute inset-0 rounded-full bg-[#EF4444]/30 animate-ping" />
+                        <span className="relative w-7 h-7 rounded-full bg-[#121420]/95 border border-[#EF4444]/70 shadow-[0_0_16px_rgba(239,68,68,0.55)] flex items-center justify-center text-[#EDE8DF]">
+                          <Hand className="w-3.5 h-3.5" />
+                        </span>
+                      </span>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             <div className="flex-1 min-w-0 px-4 sm:px-6 min-[1024px]:pl-2 min-[1024px]:pr-8 pt-6 pb-8">

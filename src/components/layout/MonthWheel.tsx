@@ -312,31 +312,11 @@ export function MonthWheel({
             })()}
           </svg>
 
-          {/* Corner Dial Readout & Step Buttons */}
-          <div className="absolute left-3 top-2.5 flex flex-col gap-1">
-            <span className="text-[10px] font-mono-num uppercase tracking-[0.12em] text-[#8E92A4]">
+          {/* Corner Dial Readout */}
+          <div className="absolute left-3.5 top-3">
+            <span className="text-[10px] font-mono-num uppercase tracking-[0.14em] text-[#8E92A4]">
               {isDragging ? `${previewMeta.short} '${previewMeta.year}` : 'Dial Month'}
             </span>
-            <div className="flex items-center gap-1" data-dial-stepper="true">
-              <button
-                type="button"
-                onClick={() => stepMonth(-1)}
-                disabled={selectedIndex <= 0}
-                aria-label="Previous month"
-                className="w-7 h-7 rounded-full bg-[#181825] border border-[#EDE8DF]/14 flex items-center justify-center text-[#EDE8DF] hover:border-[var(--accent-border)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => stepMonth(1)}
-                disabled={selectedIndex >= months.length - 1}
-                aria-label="Next month"
-                className="w-7 h-7 rounded-full bg-[#181825] border border-[#EDE8DF]/14 flex items-center justify-center text-[#EDE8DF] hover:border-[var(--accent-border)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
           </div>
 
           {/* Rotating Month Nodes along the Arc */}
