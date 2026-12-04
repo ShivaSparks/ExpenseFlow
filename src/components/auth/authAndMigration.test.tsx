@@ -81,6 +81,7 @@ describe('Authentication Screen & Account Menu UI', () => {
 
     expect(html).toContain('Your money.');
     expect(html).toContain('Your clarity.');
+    expect(html).toContain('Try dialing the wheel');
     expect(html).toContain('aria-label="Rotary month wheel"');
     expect(html).toContain('Dial Month');
     expect(html.toLowerCase()).toContain('of budget');

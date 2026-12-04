@@ -95,6 +95,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
   // Live Dummy Showcase State driven by real MonthWheel + DashboardPage
   const currentMonthKey = useMemo(() => getMonthKey(getTodayString()), []);
   const [previewMonth, setPreviewMonth] = useState<string>(currentMonthKey);
+  const [hasDialed, setHasDialed] = useState(false);
   const [excludeLumpy, setExcludeLumpy] = useState(true);
   const [previewBudgetConfig, setPreviewBudgetConfig] = useState<BudgetConfig>(() => ({
     ...DEFAULT_BUDGET_CONFIG,
@@ -406,6 +407,56 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
           </motion.div>
         </div>
 
+        {/* Persistent Hand-Drawn Loop Arrow Prompt until the visitor dials the wheel */}
+        <AnimatePresence>
+          {!hasDialed && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.22 } }}
+              className="pointer-events-none select-none relative z-20 -mt-5 -mb-5 min-[1024px]:-mb-7"
+            >
+              {/* Desktop curved double-loop arrow pointing right onto the rotary wheel */}
+              <div className="hidden min-[1024px]:flex items-start gap-2.5 ml-[128px]">
+                <motion.svg
+                  viewBox="0 0 230 82"
+                  className="w-[210px] h-[74px] shrink-0 overflow-visible"
+                  fill="none"
+                  aria-hidden="true"
+                  animate={{ y: [0, -3, 0] }}
+                  transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                  style={{ filter: 'drop-shadow(0 0 10px rgba(239, 68, 68, 0.45))' }}
+                >
+                  <path
+                    d="M 222 10 C 194 10, 170 22, 160 36 C 150 50, 168 56, 174 44 C 179 34, 164 26, 140 35 C 116 44, 96 52, 86 44 C 77 37, 88 26, 98 34 C 107 41, 86 58, 16 68"
+                    stroke="#EF4444"
+                    strokeWidth="2.35"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M 29 59 L 13 69 L 31 76"
+                    stroke="#EF4444"
+                    strokeWidth="2.35"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </motion.svg>
+                <span className="font-serif-display italic text-xl text-[#FCA5A5] tracking-wide pt-0.5 whitespace-nowrap">
+                  Try dialing the wheel
+                </span>
+              </div>
+
+              {/* Mobile / Tablet compact hint above month strip */}
+              <div className="min-[1024px]:hidden flex items-center justify-center gap-2 pb-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444]/14 border border-[#EF4444]/35 px-3 py-1 font-serif-display italic text-sm text-[#FCA5A5]">
+                  ↓ Tap a month below to try the dashboard
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Live Embedded App Preview: Real MonthWheel Left Rail + Real DashboardPage */}
         <section
           aria-label="Live interactive dashboard preview"
@@ -418,7 +469,10 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                 months={previewMonths}
                 monthsWithData={monthsWithData}
                 selectedMonth={previewMonth}
-                onSelectMonth={setPreviewMonth}
+                onSelectMonth={(nextMonth) => {
+                  setPreviewMonth(nextMonth);
+                  setHasDialed(true);
+                }}
                 status={previewMetrics.status}
                 theme="spiderman"
                 embedded
