@@ -72,7 +72,7 @@ import { inspectLegacyIndexedDB, LocalMigrationPrompt } from './LocalMigrationPr
 import { ProfileMenu } from '../layout/ProfileMenu';
 
 describe('Authentication Screen & Account Menu UI', () => {
-  it('renders the red-accent welcome hero, segmented tabs, and Google-only auth', () => {
+  it('renders the revamped landing hero, interactive walkthrough reel, and Google-only auth', () => {
     const html = renderToStaticMarkup(
       createElement(AuthScreen, {
         availability: { state: 'NORMAL', registration_mode: 'open', maintenance_message: '' },
@@ -81,8 +81,11 @@ describe('Authentication Screen & Account Menu UI', () => {
 
     expect(html).toContain('Your money.');
     expect(html).toContain('Your clarity.');
-    expect(html).toContain('Daily Safe Pace');
-    expect(html).toContain('Expense');
+    expect(html).toContain('Quick Log');
+    expect(html).toContain('Daily Pace');
+    expect(html).toContain('Week Rhythm');
+    expect(html).toContain('Duels &amp; Leaks');
+    expect(html).toContain('aria-label="Pause walkthrough"');
     expect(html).toContain('Continue with Google');
     expect(html).toContain('role="tablist"');
     expect(html).toContain('Login');

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUpRight, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { claimInviteForSignup, signInWithGoogleOAuth } from '../../data/supabaseRepository';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import type { AppAvailability } from '../../types/domain';
+import { InteractiveAppReel } from './InteractiveAppReel';
 
 interface AuthScreenProps {
   availability: AppAvailability;
@@ -11,16 +12,6 @@ interface AuthScreenProps {
 }
 
 type AuthTab = 'login' | 'signup';
-
-const PREVIEW_WEEKLY_BARS = [
-  { day: 'M', pct: 34 },
-  { day: 'T', pct: 52 },
-  { day: 'W', pct: 28 },
-  { day: 'T', pct: 84, peak: true },
-  { day: 'F', pct: 46 },
-  { day: 'S', pct: 68 },
-  { day: 'S', pct: 40 },
-];
 
 function GoogleMark() {
   return (
@@ -144,23 +135,19 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
 
   return (
     <div className="min-h-dvh relative flex flex-col justify-between bg-[#07080D] text-[#EDE8DF] overflow-x-hidden">
-      {/* Ambient Editorial Crimson Glows & Architectural Grid */}
+      {/* Editorial Crimson Atmosphere */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-36 left-1/2 -translate-x-1/2 w-[1080px] h-[580px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(239,68,68,0.22),rgba(239,68,68,0.06)_48%,transparent_72%)] blur-2xl"
+        className="pointer-events-none absolute -top-36 left-1/3 -translate-x-1/2 w-[980px] h-[540px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(239,68,68,0.18),rgba(239,68,68,0.05)_48%,transparent_72%)] blur-2xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-[44%] -left-40 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.09),transparent_70%)] blur-2xl"
+        className="pointer-events-none absolute bottom-0 right-[-8%] w-[520px] h-[400px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.08),transparent_72%)] blur-2xl"
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 right-[-10%] w-[560px] h-[440px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.10),transparent_72%)] blur-2xl"
-      />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-editorial-grid opacity-50" />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-editorial-grid opacity-45" />
 
-      {/* Minimal Brand Header */}
-      <header className="relative z-20 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      {/* Clean Brand Header */}
+      <header className="relative z-20 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-7">
         <div className="inline-flex items-center gap-3">
           <BrandLogoMark />
           <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
@@ -169,86 +156,42 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         </div>
       </header>
 
-      {/* Main Centered Hero + Google Auth Card */}
-      <main className="relative z-10 flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-10 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-10 lg:gap-12 items-center">
-          {/* Left: Welcome Hero + Editorial Preview Stage */}
+      {/* Main Stage: Interactive Walkthrough Reel + Google Auth */}
+      <main className="relative z-10 flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex items-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-[1.22fr_0.78fr] gap-8 lg:gap-12 items-center">
+          {/* Left: Editorial Copy + Interactive Film Walkthrough */}
           <motion.section
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-            className="space-y-7 text-center lg:text-left"
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="space-y-6"
           >
-            <div className="space-y-4">
-              <h1 className="font-serif-display text-5xl sm:text-6xl lg:text-[4.25rem] leading-[1.01] tracking-tight text-[#EDE8DF]">
+            <div className="space-y-3 text-center lg:text-left">
+              <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.03] tracking-tight text-[#EDE8DF]">
                 Your money.{' '}
-                <span className="italic text-[#EF4444] block sm:inline">Your clarity.</span>
+                <span className="italic text-[#EF4444]">Your clarity.</span>
               </h1>
-
               <p className="text-sm sm:text-base text-[#9CA3B5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                Track daily expenses with quiet discipline, spot spending leaks in five seconds, and keep your monthly pace effortless.
+                See where your monthly budget stands in five seconds — tap through the live walkthrough below.
               </p>
             </div>
 
-            {/* Editorial Showcase Bento Preview */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-xl mx-auto lg:mx-0 text-left">
-              <div className="rounded-2xl bg-[#10121B]/85 border border-[#EDE8DF]/12 p-4 space-y-3 shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-[#8E92A4] font-semibold">
-                    Daily Safe Pace
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/30 px-2 py-0.5 text-[10px] font-mono-num text-[#FCA5A5]">
-                    On track
-                  </span>
-                </div>
-                <div>
-                  <p className="font-mono-num text-2xl font-semibold text-[#EDE8DF]">₹1,180</p>
-                  <p className="text-[11px] text-[#7C8096] mt-0.5">Remaining headroom per day</p>
-                </div>
-                <div className="h-1.5 rounded-full bg-[#1C1F2E] overflow-hidden">
-                  <div className="h-full w-[62%] rounded-full bg-gradient-to-r from-[#EF4444] to-[#FB7185]" />
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-[#10121B]/85 border border-[#EDE8DF]/12 p-4 space-y-3 shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-[#8E92A4] font-semibold">
-                    Mon → Sun Rhythm
-                  </span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[#EF4444]" />
-                </div>
-                <div className="h-14 flex items-end justify-between gap-1.5 pt-1">
-                  {PREVIEW_WEEKLY_BARS.map((bar, idx) => (
-                    <div key={`${bar.day}-${idx}`} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                      <div
-                        className={`w-full rounded-t-md transition-all ${
-                          bar.peak
-                            ? 'bg-[#EF4444] shadow-[0_0_16px_rgba(239,68,68,0.45)]'
-                            : 'bg-[#EDE8DF]/18'
-                        }`}
-                        style={{ height: `${bar.pct}%` }}
-                      />
-                      <span className="text-[9px] font-mono-num text-[#6E7385]">{bar.day}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <InteractiveAppReel />
           </motion.section>
 
-          {/* Right: Segmented Google Auth Card */}
+          {/* Right: Focused Google Auth Panel */}
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.98 }}
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.38, delay: 0.06, ease: 'easeOut' }}
-            className="w-full max-w-[430px] mx-auto rounded-3xl bg-[#0F111A]/92 backdrop-blur-2xl border border-[#EDE8DF]/14 p-6 sm:p-7 shadow-[0_28px_90px_rgba(0,0,0,0.8)] space-y-5 relative overflow-hidden"
+            transition={{ duration: 0.35, delay: 0.06, ease: 'easeOut' }}
+            className="w-full max-w-[420px] mx-auto rounded-3xl bg-[#0F111A]/94 backdrop-blur-2xl border border-[#EDE8DF]/14 p-6 sm:p-7 shadow-[0_28px_90px_rgba(0,0,0,0.82)] space-y-5 relative overflow-hidden"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-24 w-48 h-48 rounded-full bg-[#EF4444]/12 blur-3xl"
+              className="pointer-events-none absolute -top-24 -right-24 w-48 h-48 rounded-full bg-[#EF4444]/10 blur-3xl"
             />
 
-            {/* Polished Segmented Switch */}
+            {/* Segmented Switch */}
             <div
               role="tablist"
               aria-label="Authentication mode"
@@ -307,12 +250,12 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16, ease: 'easeOut' }}
-                  className="relative z-10 space-y-4"
+                  className="relative z-10 space-y-5"
                 >
-                  <div className="space-y-1">
-                    <h2 className="font-serif-display text-2xl text-[#EDE8DF]">Welcome back</h2>
-                    <p className="text-xs text-[#8E92A4] leading-relaxed">
-                      Sign in with your Google account to open your expense dashboard.
+                  <div className="space-y-1.5">
+                    <h2 className="font-serif-display text-3xl text-[#EDE8DF]">Welcome back</h2>
+                    <p className="text-xs sm:text-sm text-[#8E92A4] leading-relaxed">
+                      Sign in with Google to access your dashboard, analytics, and exports.
                     </p>
                   </div>
 
@@ -335,18 +278,18 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16, ease: 'easeOut' }}
-                  className="relative z-10 space-y-4"
+                  className="relative z-10 space-y-5"
                 >
-                  <div className="space-y-1">
-                    <h2 className="font-serif-display text-2xl text-[#EDE8DF]">Get started</h2>
-                    <p className="text-xs text-[#8E92A4] leading-relaxed">
+                  <div className="space-y-1.5">
+                    <h2 className="font-serif-display text-3xl text-[#EDE8DF]">Start your ledger</h2>
+                    <p className="text-xs sm:text-sm text-[#8E92A4] leading-relaxed">
                       Google is the supported public registration method for ExpenseFLOW.
                     </p>
                   </div>
 
                   {regClosed && (
                     <div className="rounded-2xl bg-[#FFB020]/10 border border-[#FFB020]/30 px-4 py-3 text-xs text-[#FFB020]">
-                      New signups are currently paused. Existing users can switch to the Login tab.
+                      New signups are currently paused. Existing users can switch to Login.
                     </div>
                   )}
 
@@ -414,7 +357,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         </div>
       </main>
 
-      <footer className="relative z-10 py-5 px-4 sm:px-6 text-center text-xs text-[#5B5F71]">
+      <footer className="relative z-10 py-4 px-4 sm:px-6 text-center text-xs text-[#5B5F71]">
         ExpenseFLOW
       </footer>
     </div>
