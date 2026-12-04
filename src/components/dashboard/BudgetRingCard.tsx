@@ -64,7 +64,7 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: 'easeOut' }}
-      className="p-6 sm:p-8 flex flex-col min-[700px]:flex-row items-center gap-7 sm:gap-9 relative overflow-hidden"
+      className="p-4 sm:p-6 min-[700px]:p-8 flex flex-col min-[700px]:flex-row items-center gap-5 sm:gap-9 relative overflow-hidden"
     >
       {/* Subtle internal corner glow matching status */}
       <div
@@ -74,7 +74,7 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
       />
 
       {/* Custom SVG Budget Ring */}
-      <div className="relative w-[200px] h-[200px] sm:w-[220px] sm:h-[220px] shrink-0 flex items-center justify-center">
+      <div className="relative w-[172px] h-[172px] sm:w-[220px] sm:h-[220px] shrink-0 flex items-center justify-center">
         <svg viewBox="0 0 220 220" className="w-full h-full -rotate-90">
           {/* Perimeter instrument tick marks */}
           {tickAngles.map((deg) => {
@@ -169,9 +169,9 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
         </div>
 
         {/* 3 crisp telemetry metrics */}
-        <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[#EDE8DF]/8">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-4 border-t border-[#EDE8DF]/8">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.12em] text-[#8E92A4]">
+            <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.06em] sm:tracking-[0.12em] text-[#8E92A4]">
               {remainingPaise >= 0 ? 'Remaining' : 'Over Budget'}
             </p>
             <p
@@ -182,13 +182,13 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-[0.12em] text-[#8E92A4]">Daily Limit</p>
+            <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.06em] sm:tracking-[0.12em] text-[#8E92A4]">Daily Limit</p>
             <p className="font-mono-num text-sm sm:text-base font-semibold text-[#EDE8DF] mt-0.5">
               {formatINR(Math.max(0, metrics.dailyLimitPaise))}
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-[0.12em] text-[#8E92A4]">Rare Purchases</p>
+            <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.06em] sm:tracking-[0.12em] text-[#8E92A4]">Rare Purchases</p>
             <p className="font-mono-num text-sm sm:text-base font-semibold text-[#A78BFA] mt-0.5">
               {formatINR(metrics.rawLumpySpentPaise)}
             </p>

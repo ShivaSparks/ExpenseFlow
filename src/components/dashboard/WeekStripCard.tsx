@@ -25,7 +25,7 @@ export function WeekStripCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: 0.18, ease: 'easeOut' }}
-      className="p-5 sm:p-6 flex flex-col justify-between gap-5"
+      className="p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5"
     >
       <div>
         <span className="text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-[#EDE8DF]/90">
@@ -37,7 +37,7 @@ export function WeekStripCard({
       </div>
 
       {/* 7 Proportional Capsule Columns */}
-      <div className="grid grid-cols-7 gap-2 sm:gap-3 items-end pt-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-3 items-end pt-2">
         {days.map((day, idx) => {
           const heightPct =
             day.amountPaise > 0 ? Math.max(12, Math.round((day.amountPaise / maxDayPaise) * 100)) : 6;
@@ -46,7 +46,7 @@ export function WeekStripCard({
           return (
             <div key={day.date} className="flex flex-col items-center gap-2">
               <span
-                className={`font-mono-num text-[10px] sm:text-[11px] truncate max-w-full ${
+                className={`font-mono-num text-[9px] sm:text-[11px] truncate max-w-full ${
                   day.isToday
                     ? 'font-semibold'
                     : day.amountPaise > 0
@@ -59,7 +59,7 @@ export function WeekStripCard({
               </span>
 
               <div
-                className={`w-full h-28 sm:h-32 rounded-2xl p-1 flex items-end justify-center border transition-colors ${
+                className={`w-full h-24 sm:h-32 rounded-xl sm:rounded-2xl p-0.5 sm:p-1 flex items-end justify-center border transition-colors ${
                   day.isToday ? '' : 'bg-[#0B0B10]/65 border-[#EDE8DF]/8'
                 } ${day.isFuture ? 'opacity-40' : ''}`}
                 style={

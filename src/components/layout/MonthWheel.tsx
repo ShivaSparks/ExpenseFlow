@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import type { AppTheme, BudgetStatus } from '../../types/domain';
 
@@ -47,21 +46,29 @@ export function MonthWheel({
   const focalInk = isSpidey ? '#FFFFFF' : '#0B0B10';
   const selectedIndex = Math.max(0, months.indexOf(selectedMonth));
 
-  // Rotary dial geometry anchored top-left under TopBar
+  // Desktop rotary dial geometry anchored top-left under TopBar
   const arcCenter = { x: -14, y: -10 };
   const labelRadius = 118;
   const rimRadius = 158;
   const focalAngleDeg = 46;
   const stepAngleDeg = 27;
 
-  const dialRef = useRef<HTMLDivElement>(null);
-  const mobilePillRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  // Mobile semicircular curved rotary wheel geometry (centered 340x154 stage)
+  const mobileArcCenter = { x: 170, y: 214 };
+  const mobileLabelRadius = 142;
+  const mobileRimRadius = 180;
+  const mobileFocalAngleDeg = -90;
+  const mobileStepAngleDeg = 29;
 
-  // Pointer drag state for desktop rotary dial
-  const [isDragging, setIsDragging] = useState(false);
+  const dialRef = useRef<HTMLDivElement>(null);
+  const mobileDialRef = useRef<HTMLDivElement>(null);
+
+  // Shared pointer drag state for desktop & mobile curved dials
+  const [draggingTarget, setDraggingTarget] = useState<'desktop' | 'mobile' | null>(null);
   const [dragDeltaDeg, setDragDeltaDeg] = useState(0);
   const dragMetaRef = useRef<{
     active: boolean;
+    target: 'desktop' | 'mobile';
     pointerId: number;
     startAngle: number;
     lastAngle: number;
@@ -71,6 +78,7 @@ export function MonthWheel({
     startY: number;
   }>({
     active: false,
+    target: 'desktop',
     pointerId: -1,
     startAngle: 0,
     lastAngle: 0,
@@ -81,13 +89,8 @@ export function MonthWheel({
   });
   const suppressClickRef = useRef(false);
 
-  // Keep mobile active month centered smoothly
-  useEffect(() => {
-    const el = mobilePillRefs.current.get(selectedMonth);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-  }, [selectedMonth]);
+  const isDragging = draggingTarget === 'desktop';
+  const isMobileDragging = draggingTarget === 'mobile';
 
   const stepMonth = (delta: number) => {
     const nextIdx = clamp(selectedIndex + delta, 0, months.length - 1);
@@ -96,29 +99,51 @@ export function MonthWheel({
     }
   };
 
-  // Continuous virtual index while dragging
-  const minDelta = -selectedIndex * stepAngleDeg;
-  const maxDelta = (months.length - 1 - selectedIndex) * stepAngleDeg;
-  const clampedDragDelta = clamp(dragDeltaDeg, minDelta - 10, maxDelta + 10);
+  // Continuous virtual index while dragging (desktop vs mobile dial)
+  const activeStepAngle = draggingTarget === 'mobile' ? mobileStepAngleDeg : stepAngleDeg;
+  const desktopDeltaDeg = isDragging ? dragDeltaDeg : 0;
+  const mobileDeltaDeg = isMobileDragging ? dragDeltaDeg : 0;
+
+  const minDesktopDelta = -selectedIndex * stepAngleDeg;
+  const maxDesktopDelta = (months.length - 1 - selectedIndex) * stepAngleDeg;
+  const clampedDragDelta = clamp(desktopDeltaDeg, minDesktopDelta - 10, maxDesktopDelta + 10);
   const virtualIndex = selectedIndex + clampedDragDelta / stepAngleDeg;
   const previewIndex = clamp(Math.round(virtualIndex), 0, months.length - 1);
   const previewMonth = months[previewIndex] ?? selectedMonth;
 
-  const getPointerAngleDeg = (clientX: number, clientY: number): number => {
-    const rect = dialRef.current?.getBoundingClientRect();
-    if (!rect) return focalAngleDeg;
+  const minMobileDelta = -(months.length - 1 - selectedIndex) * mobileStepAngleDeg;
+  const maxMobileDelta = selectedIndex * mobileStepAngleDeg;
+  const clampedMobileDragDelta = clamp(mobileDeltaDeg, minMobileDelta - 12, maxMobileDelta + 12);
+  const mobileVirtualIndex = selectedIndex - clampedMobileDragDelta / mobileStepAngleDeg;
+  const mobilePreviewIndex = clamp(Math.round(mobileVirtualIndex), 0, months.length - 1);
+  const mobilePreviewMonth = months[mobilePreviewIndex] ?? selectedMonth;
+
+  const getPointerAngleDeg = (
+    target: 'desktop' | 'mobile',
+    clientX: number,
+    clientY: number
+  ): number => {
+    const el = target === 'mobile' ? mobileDialRef.current : dialRef.current;
+    const center = target === 'mobile' ? mobileArcCenter : arcCenter;
+    const fallback = target === 'mobile' ? mobileFocalAngleDeg : focalAngleDeg;
+    const rect = el?.getBoundingClientRect();
+    if (!rect) return fallback;
     const localX = clientX - rect.left;
     const localY = clientY - rect.top;
-    return (Math.atan2(localY - arcCenter.y, localX - arcCenter.x) * 180) / Math.PI;
+    return (Math.atan2(localY - center.y, localX - center.x) * 180) / Math.PI;
   };
 
-  const handleDialPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleDialPointerDown = (
+    target: 'desktop' | 'mobile',
+    e: React.PointerEvent<HTMLDivElement>
+  ) => {
     if ((e.target as HTMLElement).closest('[data-dial-stepper="true"]')) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
-    const angle = getPointerAngleDeg(e.clientX, e.clientY);
+    const angle = getPointerAngleDeg(target, e.clientX, e.clientY);
     dragMetaRef.current = {
       active: true,
+      target,
       pointerId: e.pointerId,
       startAngle: angle,
       lastAngle: angle,
@@ -128,7 +153,7 @@ export function MonthWheel({
       startY: e.clientY,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
-    setIsDragging(true);
+    setDraggingTarget(target);
     setDragDeltaDeg(0);
   };
 
@@ -139,7 +164,7 @@ export function MonthWheel({
     const dist = Math.hypot(e.clientX - meta.startX, e.clientY - meta.startY);
     meta.movedPx = Math.max(meta.movedPx, dist);
 
-    const angle = getPointerAngleDeg(e.clientX, e.clientY);
+    const angle = getPointerAngleDeg(meta.target, e.clientX, e.clientY);
     let step = angle - meta.lastAngle;
     if (step > 180) step -= 360;
     if (step < -180) step += 360;
@@ -164,19 +189,22 @@ export function MonthWheel({
       setTimeout(() => {
         suppressClickRef.current = false;
       }, 60);
-      const targetIdx = clamp(
-        Math.round(selectedIndex + clamp(meta.accumulatedDeg, minDelta, maxDelta) / stepAngleDeg),
-        0,
-        months.length - 1
-      );
+
+      const stepAngle = meta.target === 'mobile' ? mobileStepAngleDeg : stepAngleDeg;
+      const rawNext =
+        meta.target === 'mobile'
+          ? selectedIndex - meta.accumulatedDeg / stepAngle
+          : selectedIndex + meta.accumulatedDeg / stepAngle;
+      const targetIdx = clamp(Math.round(rawNext), 0, months.length - 1);
       const targetMonth = months[targetIdx];
       if (targetMonth && targetMonth !== selectedMonth) {
         onSelectMonth(targetMonth);
       }
     }
 
-    setIsDragging(false);
+    setDraggingTarget(null);
     setDragDeltaDeg(0);
+    void activeStepAngle;
   };
 
   const arcItems = useMemo(() => {
@@ -202,7 +230,30 @@ export function MonthWheel({
     });
   }, [months, virtualIndex, monthsWithData]);
 
-  // Continuous rotating outer dial ticks
+  const mobileArcItems = useMemo(() => {
+    return months.map((mk, idx) => {
+      const offset = idx - mobileVirtualIndex;
+      const angleDeg = mobileFocalAngleDeg + offset * mobileStepAngleDeg;
+      const rad = (angleDeg * Math.PI) / 180;
+      const x = mobileArcCenter.x + mobileLabelRadius * Math.cos(rad);
+      const y = mobileArcCenter.y + mobileLabelRadius * Math.sin(rad);
+      const visible = angleDeg >= -152 && angleDeg <= -28;
+      const distFromFocal = Math.abs(angleDeg - mobileFocalAngleDeg);
+      return {
+        monthKey: mk,
+        idx,
+        angleDeg,
+        x,
+        y,
+        visible,
+        distFromFocal,
+        hasData: monthsWithData.has(mk),
+        meta: formatShortMonth(mk),
+      };
+    });
+  }, [months, mobileVirtualIndex, monthsWithData]);
+
+  // Continuous rotating outer dial ticks (desktop + mobile)
   const dialTickAngles = useMemo(() => {
     const ticks: number[] = [];
     const phase = ((clampedDragDelta % 9) + 9) % 9;
@@ -212,7 +263,17 @@ export function MonthWheel({
     return ticks;
   }, [clampedDragDelta]);
 
+  const mobileTickAngles = useMemo(() => {
+    const ticks: number[] = [];
+    const phase = ((clampedMobileDragDelta % 8) + 8) % 8;
+    for (let deg = -148 + phase; deg <= -32; deg += 8) {
+      ticks.push(deg);
+    }
+    return ticks;
+  }, [clampedMobileDragDelta]);
+
   const previewMeta = formatShortMonth(previewMonth);
+  const mobilePreviewMeta = formatShortMonth(mobilePreviewMonth);
 
   return (
     <>
@@ -232,7 +293,7 @@ export function MonthWheel({
       >
         <div
           ref={dialRef}
-          onPointerDown={handleDialPointerDown}
+          onPointerDown={(e) => handleDialPointerDown('desktop', e)}
           onPointerMove={handleDialPointerMove}
           onPointerUp={finishDialDrag}
           onPointerCancel={finishDialDrag}
@@ -375,79 +436,163 @@ export function MonthWheel({
         </div>
       </aside>
 
-      {/* Tablet & Mobile (< 1101px): Scrollable Month Strip */}
+      {/* Tablet & Mobile (< 1101px): Touch-Draggable Semicircular Rotary Wheel */}
       <div
+        aria-label="Rotary month wheel"
         className={
           embedded
-            ? 'min-[1024px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg'
-            : 'min-[1101px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg'
+            ? 'min-[1024px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg overflow-hidden'
+            : 'min-[1101px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg overflow-hidden'
         }
       >
-        <div className="max-w-[1340px] mx-auto px-4 min-[700px]:px-6 py-2 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => stepMonth(-1)}
-            disabled={selectedIndex <= 0}
-            aria-label="Previous month"
-            className="min-w-[38px] min-h-[38px] rounded-full bg-[#14141F] border border-[#EDE8DF]/10 flex items-center justify-center text-[#EDE8DF] disabled:opacity-30 cursor-pointer shrink-0"
+        <div className="w-full flex justify-center overflow-hidden">
+          <div
+            ref={mobileDialRef}
+            onPointerDown={(e) => handleDialPointerDown('mobile', e)}
+            onPointerMove={handleDialPointerMove}
+            onPointerUp={finishDialDrag}
+            onPointerCancel={finishDialDrag}
+            onWheel={(e) => {
+              if (Math.abs(e.deltaY) < 4 && Math.abs(e.deltaX) < 4) return;
+              e.preventDefault();
+              const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+              stepMonth(delta > 0 ? 1 : -1);
+            }}
+            title="Drag along the curved dial or tap a month"
+            className={`relative w-[340px] h-[154px] shrink-0 select-none touch-none ${
+              isMobileDragging ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
           >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+            {/* Top label & active month readout */}
+            <div className="absolute inset-x-0 top-1.5 z-20 flex items-center justify-center gap-2 pointer-events-none">
+              <span className="text-[9px] uppercase tracking-[0.22em] text-[#8E92A4] font-semibold">
+                Dial Month
+              </span>
+              <span
+                className="text-[9px] uppercase tracking-[0.14em] font-semibold"
+                style={{ color: accent }}
+              >
+                {mobilePreviewMeta.full}
+              </span>
+            </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
-            {months.map((mk) => {
-              const active = mk === selectedMonth;
-              const meta = formatShortMonth(mk);
-              const hasData = monthsWithData.has(mk);
+            {/* Curved Semicircular SVG Bezel */}
+            <svg
+              viewBox="0 0 340 154"
+              className="w-full h-full overflow-visible pointer-events-none"
+              aria-hidden="true"
+            >
+              <defs>
+                <radialGradient id="mobileWheelBezelGrad" cx="50%" cy="139%" r="92%">
+                  <stop offset="45%" stopColor="#14141F" stopOpacity="0.98" />
+                  <stop offset="86%" stopColor="#101018" stopOpacity="0.9" />
+                  <stop offset="100%" stopColor="#0B0B10" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+
+              <circle
+                cx={mobileArcCenter.x}
+                cy={mobileArcCenter.y}
+                r={mobileRimRadius}
+                fill="url(#mobileWheelBezelGrad)"
+              />
+              <circle
+                cx={mobileArcCenter.x}
+                cy={mobileArcCenter.y}
+                r={mobileRimRadius}
+                fill="none"
+                stroke={isMobileDragging ? `${accent}70` : 'rgba(237, 232, 223, 0.16)'}
+                strokeWidth={isMobileDragging ? '1.5' : '1'}
+              />
+              <circle
+                cx={mobileArcCenter.x}
+                cy={mobileArcCenter.y}
+                r={mobileLabelRadius - 36}
+                fill="none"
+                stroke="rgba(237, 232, 223, 0.08)"
+                strokeDasharray="2 4"
+                strokeWidth="1"
+              />
+
+              {/* Rotating Dial Ticks */}
+              {mobileTickAngles.map((deg, idx) => {
+                const rad = (deg * Math.PI) / 180;
+                const r1 = mobileRimRadius - 7;
+                const r2 = mobileRimRadius - 2;
+                return (
+                  <line
+                    key={idx}
+                    x1={mobileArcCenter.x + r1 * Math.cos(rad)}
+                    y1={mobileArcCenter.y + r1 * Math.sin(rad)}
+                    x2={mobileArcCenter.x + r2 * Math.cos(rad)}
+                    y2={mobileArcCenter.y + r2 * Math.sin(rad)}
+                    stroke="rgba(237, 232, 223, 0.24)"
+                    strokeWidth="1"
+                  />
+                );
+              })}
+
+              {/* Top-center crimson focal pointer needle */}
+              <polygon
+                points={`${mobileArcCenter.x - 4.5},28 ${mobileArcCenter.x + 4.5},28 ${mobileArcCenter.x},36`}
+                fill={accent}
+              />
+            </svg>
+
+            {/* Month Pills arranged along the curved top arc */}
+            {mobileArcItems.map((item) => {
+              const isFocal = item.monthKey === mobilePreviewMonth;
+              const proximityOpacity = item.visible
+                ? clamp(1 - (item.distFromFocal / 68) * 0.72, 0.22, 1)
+                : 0;
+              const scale = isFocal ? 1.06 : item.visible ? 0.87 : 0.7;
+
               return (
-                <button
-                  key={mk}
-                  ref={(el) => {
-                    if (el) mobilePillRefs.current.set(mk, el);
-                    else mobilePillRefs.current.delete(mk);
-                  }}
+                <motion.button
+                  key={item.monthKey}
                   type="button"
-                  onClick={() => onSelectMonth(mk)}
-                  aria-pressed={active}
-                  className={`relative min-h-[36px] px-3 rounded-full font-mono-num text-xs font-semibold tracking-wider transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
-                    active ? '' : 'text-[#8E92A4] hover:text-[#EDE8DF]'
-                  }`}
-                  style={active ? { color: focalInk } : undefined}
+                  onClick={() => {
+                    if (suppressClickRef.current) return;
+                    if (item.monthKey !== selectedMonth) {
+                      onSelectMonth(item.monthKey);
+                    }
+                  }}
+                  aria-pressed={item.monthKey === selectedMonth}
+                  aria-label={`Show ${item.meta.full}`}
+                  tabIndex={item.visible ? 0 : -1}
+                  animate={{
+                    left: item.x,
+                    top: item.y,
+                    opacity: proximityOpacity,
+                    scale,
+                  }}
+                  transition={
+                    isMobileDragging
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 360, damping: 28 }
+                  }
+                  style={{
+                    transform: 'translate(-50%, -50%)',
+                    pointerEvents: item.visible ? 'auto' : 'none',
+                    boxShadow: isFocal ? `0 0 22px ${accent}52` : undefined,
+                    borderColor: isFocal ? accent : 'rgba(237, 232, 223, 0.14)',
+                    backgroundColor: isFocal ? accent : 'rgba(18, 18, 26, 0.94)',
+                    color: isFocal ? focalInk : '#EDE8DF',
+                  }}
+                  className="absolute min-h-[32px] px-2.5 rounded-full border font-mono-num text-[11px] font-semibold tracking-wider flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
-                  {active && (
-                    <motion.span
-                      layoutId={embedded ? 'preview-mobile-month-wheel-pill' : 'mobile-month-wheel-pill'}
-                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                      className="absolute inset-0 -z-10 rounded-full"
-                      style={{
-                        backgroundColor: accent,
-                        boxShadow: `0 0 20px ${accent}44`,
-                      }}
-                    />
-                  )}
-                  {hasData && !active && (
+                  {item.hasData && !isFocal && (
                     <span
                       className="w-1.5 h-1.5 rounded-full shrink-0"
                       style={{ backgroundColor: accent }}
                     />
                   )}
-                  <span>
-                    {meta.short} &apos;{meta.year}
-                  </span>
-                </button>
+                  <span>{item.meta.short}</span>
+                  <span className="text-[9px] opacity-75">&apos;{item.meta.year}</span>
+                </motion.button>
               );
             })}
           </div>
-
-          <button
-            type="button"
-            onClick={() => stepMonth(1)}
-            disabled={selectedIndex >= months.length - 1}
-            aria-label="Next month"
-            className="min-w-[38px] min-h-[38px] rounded-full bg-[#14141F] border border-[#EDE8DF]/10 flex items-center justify-center text-[#EDE8DF] disabled:opacity-30 cursor-pointer shrink-0"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
         </div>
       </div>
     </>

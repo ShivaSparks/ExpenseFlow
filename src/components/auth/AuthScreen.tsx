@@ -214,9 +214,9 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-editorial-grid opacity-45" />
 
       {/* Sticky Minimal Header Line (Logo + Title Only) */}
-      <header className="sticky top-0 z-30 h-[72px] border-b border-[#EDE8DF]/8 bg-[#07080D]/80 backdrop-blur-xl">
-        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
-          <div className="inline-flex items-center gap-3">
+      <header className="sticky top-0 z-30 h-[60px] sm:h-[72px] border-b border-[#EDE8DF]/8 bg-[#07080D]/80 backdrop-blur-xl">
+        <div className="max-w-[1440px] mx-auto h-full px-3.5 sm:px-6 lg:px-8 flex items-center">
+          <div className="inline-flex items-center gap-2.5 sm:gap-3">
             <BrandLogoMark />
             <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
               Expense<span className="text-[#EF4444]">FLOW</span>
@@ -225,16 +225,16 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
+      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-9 space-y-6 sm:space-y-8">
         {/* Top Row: Editorial Welcome + Focused Google Auth */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6 sm:gap-8 lg:gap-12 items-center">
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="space-y-3 text-center lg:text-left"
+            className="space-y-2.5 sm:space-y-3 text-center lg:text-left"
           >
-            <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-[3.9rem] leading-[1.02] tracking-tight text-[#EDE8DF]">
+            <h1 className="font-serif-display text-[2.15rem] sm:text-5xl lg:text-[3.9rem] leading-[1.02] tracking-tight text-[#EDE8DF]">
               Your money.{' '}
               <span className="italic text-[#EF4444]">Your clarity.</span>
             </h1>
@@ -447,10 +447,10 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                 </span>
               </div>
 
-              {/* Mobile / Tablet compact hint above month strip */}
-              <div className="min-[1024px]:hidden flex items-center justify-center gap-2 pb-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444]/14 border border-[#EF4444]/35 px-3 py-1 font-serif-display italic text-sm text-[#FCA5A5]">
-                  ↓ Tap a month below to try the dashboard
+              {/* Mobile / Tablet compact hint pointing onto semicircular wheel */}
+              <div className="min-[1024px]:hidden flex items-center justify-center gap-2 pt-2 pb-4">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444]/14 border border-[#EF4444]/35 px-3 py-1 font-serif-display italic text-sm text-[#FCA5A5] shadow-[0_0_16px_rgba(239,68,68,0.22)]">
+                  ↓ Drag the wheel arc to dial months
                 </span>
               </div>
             </motion.div>
@@ -461,7 +461,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         <section
           aria-label="Live interactive dashboard preview"
           style={PREVIEW_THEME_VARS}
-          className="relative rounded-3xl border border-[#EDE8DF]/14 bg-[#0B0B10]/92 shadow-[0_32px_100px_rgba(0,0,0,0.8)] overflow-hidden"
+          className="relative rounded-2xl sm:rounded-3xl border border-[#EDE8DF]/14 bg-[#0B0B10]/92 shadow-[0_32px_100px_rgba(0,0,0,0.8)] overflow-hidden"
         >
           <div className="flex flex-col min-[1024px]:flex-row items-stretch">
             <div className="min-[1024px]:w-[196px] shrink-0 relative">
@@ -522,9 +522,54 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                   </motion.div>
                 )}
               </AnimatePresence>
+
+              {/* Mobile animated hand-drag gesture gliding along the semicircular top arc */}
+              <AnimatePresence>
+                {!hasDialed && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                    aria-hidden="true"
+                    className="min-[1024px]:hidden pointer-events-none absolute left-1/2 -translate-x-1/2 top-0 w-[340px] h-[154px] z-40"
+                  >
+                    <svg viewBox="0 0 340 154" className="w-full h-full overflow-visible">
+                      <path
+                        d="M 102 90 A 142 142 0 0 1 238 90"
+                        fill="none"
+                        stroke="#EF4444"
+                        strokeOpacity="0.45"
+                        strokeWidth="1.8"
+                        strokeDasharray="4 4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <motion.div
+                      animate={{
+                        x: [236, 170, 104, 170, 236],
+                        y: [92, 72, 92, 72, 92],
+                        rotate: [10, 0, -10, 0, 10],
+                      }}
+                      transition={{
+                        duration: 2.8,
+                        repeat: Infinity,
+                        ease: 'easeInOut',
+                      }}
+                      className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2"
+                    >
+                      <span className="relative flex items-center justify-center w-8 h-8">
+                        <span className="absolute inset-0 rounded-full bg-[#EF4444]/30 animate-ping" />
+                        <span className="relative w-7 h-7 rounded-full bg-[#121420]/95 border border-[#EF4444]/70 shadow-[0_0_16px_rgba(239,68,68,0.55)] flex items-center justify-center text-[#EDE8DF]">
+                          <Hand className="w-3.5 h-3.5" />
+                        </span>
+                      </span>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            <div className="flex-1 min-w-0 px-4 sm:px-6 min-[1024px]:pl-2 min-[1024px]:pr-8 pt-6 pb-8">
+            <div className="flex-1 min-w-0 px-3 sm:px-6 min-[1024px]:pl-2 min-[1024px]:pr-8 pt-4 sm:pt-6 pb-6 sm:pb-8">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={previewMonth}

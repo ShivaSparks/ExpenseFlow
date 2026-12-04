@@ -16,9 +16,9 @@ export function RarePurchasesToggle({
     <div
       role="group"
       aria-label="Rare Purchases filter"
-      className="inline-flex items-center gap-2 rounded-full bg-[#12121A]/90 border border-[#EDE8DF]/10 p-1 pl-3.5 backdrop-blur-md"
+      className="max-w-full inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#12121A]/90 border border-[#EDE8DF]/10 p-1 pl-2.5 sm:pl-3.5 backdrop-blur-md"
     >
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8E92A4] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-medium text-[#8E92A4] whitespace-nowrap">
         <Layers className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
         <span>Rare Purchases</span>
       </span>
@@ -30,7 +30,7 @@ export function RarePurchasesToggle({
             if (excluded) onToggle();
           }}
           aria-pressed={!excluded}
-          className={`relative z-10 min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+          className={`relative z-10 min-h-[32px] sm:min-h-[34px] px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
             !excluded ? 'text-[#0B0B10]' : 'text-[#8E92A4] hover:text-[#EDE8DF]'
           }`}
         >
@@ -50,7 +50,7 @@ export function RarePurchasesToggle({
             if (!excluded) onToggle();
           }}
           aria-pressed={excluded}
-          className={`relative z-10 min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+          className={`relative z-10 min-h-[32px] sm:min-h-[34px] px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
             excluded ? 'text-[#0B0B10]' : 'text-[#8E92A4] hover:text-[#EDE8DF]'
           }`}
         >
