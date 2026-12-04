@@ -226,7 +226,7 @@ export function MonthWheel({
         }}
         className={
           embedded
-            ? 'hidden min-[900px]:block absolute left-0 top-0 z-30 w-[196px] h-[196px] select-none'
+            ? 'hidden min-[1024px]:block relative w-[196px] h-[196px] z-30 select-none'
             : 'hidden min-[1101px]:block fixed left-0 top-[72px] z-30 w-[196px] h-[196px] select-none'
         }
       >
@@ -399,7 +399,7 @@ export function MonthWheel({
       <div
         className={
           embedded
-            ? 'min-[900px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg'
+            ? 'min-[1024px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg'
             : 'min-[1101px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg'
         }
       >

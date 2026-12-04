@@ -214,7 +214,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
 
       {/* Sticky Minimal Header Line (Logo + Title Only) */}
       <header className="sticky top-0 z-30 h-[72px] border-b border-[#EDE8DF]/8 bg-[#07080D]/80 backdrop-blur-xl">
-        <div className="max-w-[1380px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
+        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
           <div className="inline-flex items-center gap-3">
             <BrandLogoMark />
             <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
@@ -224,7 +224,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
+      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
         {/* Top Row: Editorial Welcome + Focused Google Auth */}
         <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center">
           <motion.section
@@ -406,54 +406,57 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
           </motion.div>
         </div>
 
-        {/* Live Embedded App Preview: Real MonthWheel + Real DashboardPage */}
+        {/* Live Embedded App Preview: Real MonthWheel Left Rail + Real DashboardPage */}
         <section
           aria-label="Live interactive dashboard preview"
           style={PREVIEW_THEME_VARS}
           className="relative rounded-3xl border border-[#EDE8DF]/14 bg-[#0B0B10]/92 shadow-[0_32px_100px_rgba(0,0,0,0.8)] overflow-hidden"
         >
-          {/* Real MonthWheel embedded in top-left corner on desktop, strip on mobile */}
-          <MonthWheel
-            months={previewMonths}
-            monthsWithData={monthsWithData}
-            selectedMonth={previewMonth}
-            onSelectMonth={setPreviewMonth}
-            status={previewMetrics.status}
-            theme="spiderman"
-            embedded
-          />
+          <div className="flex flex-col min-[1024px]:flex-row items-stretch">
+            <div className="min-[1024px]:w-[196px] shrink-0">
+              <MonthWheel
+                months={previewMonths}
+                monthsWithData={monthsWithData}
+                selectedMonth={previewMonth}
+                onSelectMonth={setPreviewMonth}
+                status={previewMetrics.status}
+                theme="spiderman"
+                embedded
+              />
+            </div>
 
-          <div className="px-4 sm:px-6 min-[900px]:pl-[204px] min-[900px]:pr-8 pt-6 pb-8">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={previewMonth}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-              >
-                <DashboardPage
-                  profile={previewProfile}
-                  entries={previewEntries}
-                  categories={DEFAULT_CATEGORIES}
-                  groups={DEFAULT_GROUPS}
-                  budgetConfig={previewBudgetConfig}
-                  selectedMonth={previewMonth}
-                  excludeLumpy={excludeLumpy}
-                  onToggleLumpy={() => setExcludeLumpy((v) => !v)}
-                  theme="spiderman"
-                  onSaveDuel={(nextDuel) =>
-                    setPreviewBudgetConfig((prev) => ({
-                      ...prev,
-                      duelsByMonth: {
-                        ...(prev.duelsByMonth ?? {}),
-                        [previewMonth]: nextDuel,
-                      },
-                    }))
-                  }
-                />
-              </motion.div>
-            </AnimatePresence>
+            <div className="flex-1 min-w-0 px-4 sm:px-6 min-[1024px]:pl-2 min-[1024px]:pr-8 pt-6 pb-8">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={previewMonth}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                >
+                  <DashboardPage
+                    profile={previewProfile}
+                    entries={previewEntries}
+                    categories={DEFAULT_CATEGORIES}
+                    groups={DEFAULT_GROUPS}
+                    budgetConfig={previewBudgetConfig}
+                    selectedMonth={previewMonth}
+                    excludeLumpy={excludeLumpy}
+                    onToggleLumpy={() => setExcludeLumpy((v) => !v)}
+                    theme="spiderman"
+                    onSaveDuel={(nextDuel) =>
+                      setPreviewBudgetConfig((prev) => ({
+                        ...prev,
+                        duelsByMonth: {
+                          ...(prev.duelsByMonth ?? {}),
+                          [previewMonth]: nextDuel,
+                        },
+                      }))
+                    }
+                  />
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
         </section>
       </main>
