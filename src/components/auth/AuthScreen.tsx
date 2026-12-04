@@ -1,10 +1,26 @@
-import { useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ShieldAlert } from 'lucide-react';
+import {
+  DEFAULT_BUDGET_CONFIG,
+  DEFAULT_CATEGORIES,
+  DEFAULT_GROUPS,
+  DEFAULT_PROFILE,
+  generateDemoEntries,
+} from '../../data/seed';
 import { claimInviteForSignup, signInWithGoogleOAuth } from '../../data/supabaseRepository';
+import { calculateMonthMetrics, resolveMonthBudget } from '../../lib/calculations';
+import { getMonthKey, getTodayString } from '../../lib/format';
 import { isSupabaseConfigured } from '../../lib/supabase';
-import type { AppAvailability } from '../../types/domain';
-import { InteractiveAppReel } from './InteractiveAppReel';
+
+function shiftMonthKey(monthKey: string, delta: number): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  const d = new Date(y, (m || 1) - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+import { DashboardPage } from '../../pages/DashboardPage';
+import type { AppAvailability, BudgetConfig } from '../../types/domain';
+import { MonthWheel } from '../layout/MonthWheel';
 
 interface AuthScreenProps {
   availability: AppAvailability;
@@ -12,6 +28,15 @@ interface AuthScreenProps {
 }
 
 type AuthTab = 'login' | 'signup';
+
+const PREVIEW_THEME_VARS: CSSProperties = {
+  ['--accent' as string]: '#EF4444',
+  ['--accent-ink' as string]: '#FFFFFF',
+  ['--accent-soft' as string]: 'rgba(239, 68, 68, 0.15)',
+  ['--accent-border' as string]: 'rgba(239, 68, 68, 0.46)',
+  ['--accent-glow' as string]: 'rgba(239, 68, 68, 0.36)',
+  ['--accent-secondary' as string]: '#3B82F6',
+};
 
 function GoogleMark() {
   return (
@@ -66,6 +91,48 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
   const [inviteUnlocked, setInviteUnlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Live Dummy Showcase State driven by real MonthWheel + DashboardPage
+  const currentMonthKey = useMemo(() => getMonthKey(getTodayString()), []);
+  const [previewMonth, setPreviewMonth] = useState<string>(currentMonthKey);
+  const [excludeLumpy, setExcludeLumpy] = useState(true);
+  const [previewBudgetConfig, setPreviewBudgetConfig] = useState<BudgetConfig>(() => ({
+    ...DEFAULT_BUDGET_CONFIG,
+    monthlyBudgetPaise: 1000000,
+    duelsByMonth: {},
+  }));
+
+  const previewEntries = useMemo(() => generateDemoEntries(), []);
+  const previewProfile = useMemo(
+    () => ({ ...DEFAULT_PROFILE, name: 'Demo Account' }),
+    []
+  );
+
+  const { previewMonths, monthsWithData } = useMemo(() => {
+    const keys: string[] = [
+      shiftMonthKey(currentMonthKey, -3),
+      shiftMonthKey(currentMonthKey, -2),
+      shiftMonthKey(currentMonthKey, -1),
+      currentMonthKey,
+      shiftMonthKey(currentMonthKey, 1),
+    ];
+    const withData = new Set<string>();
+    for (const e of previewEntries) {
+      withData.add(getMonthKey(e.date));
+    }
+    return { previewMonths: keys, monthsWithData: withData };
+  }, [currentMonthKey, previewEntries]);
+
+  const previewMetrics = useMemo(() => {
+    const resolved = resolveMonthBudget(previewBudgetConfig, previewMonth);
+    return calculateMonthMetrics({
+      entries: previewEntries,
+      categories: DEFAULT_CATEGORIES,
+      monthKey: previewMonth,
+      monthlyBudgetPaise: resolved.monthlyBudgetPaise,
+      excludeLumpy,
+    });
+  }, [previewEntries, previewBudgetConfig, previewMonth, excludeLumpy]);
 
   if (availability.state === 'MAINTENANCE') {
     return (
@@ -134,21 +201,17 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
   const inviteOnly = availability.registration_mode === 'invite_only';
 
   return (
-    <div className="min-h-dvh relative flex flex-col justify-between bg-[#07080D] text-[#EDE8DF] overflow-x-hidden">
+    <div className="min-h-dvh relative flex flex-col bg-[#07080D] text-[#EDE8DF] overflow-x-hidden">
       {/* Editorial Crimson Atmosphere */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-36 left-1/3 -translate-x-1/2 w-[980px] h-[540px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(239,68,68,0.18),rgba(239,68,68,0.05)_48%,transparent_72%)] blur-2xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 right-[-8%] w-[520px] h-[400px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.08),transparent_72%)] blur-2xl"
+        className="pointer-events-none absolute -top-36 left-1/2 -translate-x-1/2 w-[1080px] h-[540px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(239,68,68,0.18),rgba(239,68,68,0.05)_48%,transparent_72%)] blur-2xl"
       />
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-editorial-grid opacity-45" />
 
-      {/* Minimal Brand Header */}
+      {/* Sticky Minimal Header Line (Logo + Title Only) */}
       <header className="sticky top-0 z-30 h-[72px] border-b border-[#EDE8DF]/8 bg-[#07080D]/80 backdrop-blur-xl">
-        <div className="max-w-[1200px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
+        <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
           <div className="inline-flex items-center gap-3">
             <BrandLogoMark />
             <span className="font-serif-display text-2xl sm:text-3xl tracking-tight text-[#EDE8DF] leading-none">
@@ -158,46 +221,35 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         </div>
       </header>
 
-      {/* Main Stage: Interactive Walkthrough Reel + Google Auth */}
-      <main className="relative z-10 flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-[1.22fr_0.78fr] gap-8 lg:gap-12 items-center">
-          {/* Left: Editorial Copy + Interactive Film Walkthrough */}
+      <main className="relative z-10 flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
+        {/* Top Row: Editorial Welcome + Focused Google Auth */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center">
           <motion.section
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="space-y-6"
+            className="space-y-3 text-center lg:text-left"
           >
-            <div className="space-y-3 text-center lg:text-left">
-              <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.03] tracking-tight text-[#EDE8DF]">
-                Your money.{' '}
-                <span className="italic text-[#EF4444]">Your clarity.</span>
-              </h1>
-              <p className="text-sm sm:text-base text-[#9CA3B5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                See where your monthly budget stands in five seconds — tap through the live walkthrough below.
-              </p>
-            </div>
-
-            <InteractiveAppReel />
+            <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-[3.9rem] leading-[1.02] tracking-tight text-[#EDE8DF]">
+              Your money.{' '}
+              <span className="italic text-[#EF4444]">Your clarity.</span>
+            </h1>
+            <p className="text-sm sm:text-base text-[#9CA3B5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
+              Dial the month wheel below to try the real dashboard — toggle rare purchases, switch breakdown views, or edit a monthly duel before you sign in.
+            </p>
           </motion.section>
 
-          {/* Right: Focused Google Auth Panel */}
+          {/* Focused Google Auth Panel */}
           <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            initial={{ opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.35, delay: 0.06, ease: 'easeOut' }}
-            className="w-full max-w-[420px] mx-auto rounded-3xl bg-[#0F111A]/94 backdrop-blur-2xl border border-[#EDE8DF]/14 p-6 sm:p-7 shadow-[0_28px_90px_rgba(0,0,0,0.82)] space-y-5 relative overflow-hidden"
+            transition={{ duration: 0.35, delay: 0.05, ease: 'easeOut' }}
+            className="w-full max-w-[430px] mx-auto lg:ml-auto lg:mr-0 rounded-3xl bg-[#0F111A]/94 backdrop-blur-2xl border border-[#EDE8DF]/14 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.75)] space-y-4 relative overflow-hidden"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-24 w-48 h-48 rounded-full bg-[#EF4444]/10 blur-3xl"
-            />
-
-            {/* Segmented Switch */}
             <div
               role="tablist"
               aria-label="Authentication mode"
-              className="relative z-10 grid grid-cols-2 p-1 rounded-2xl bg-[#08090E] border border-[#EDE8DF]/10"
+              className="grid grid-cols-2 p-1 rounded-2xl bg-[#08090E] border border-[#EDE8DF]/10"
             >
               {(
                 [
@@ -216,7 +268,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                       setTab(item.value);
                       setErrorMsg(null);
                     }}
-                    className={`relative min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                    className={`relative min-h-[38px] rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                       active ? 'text-white' : 'text-[#8E92A4] hover:text-[#EDE8DF]'
                     }`}
                   >
@@ -236,7 +288,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             {errorMsg && (
               <div
                 role="alert"
-                className="relative z-10 rounded-2xl bg-[#FF5A5F]/12 border border-[#FF5A5F]/35 px-4 py-3 text-xs text-[#FCA5A5]"
+                className="rounded-2xl bg-[#FF5A5F]/12 border border-[#FF5A5F]/35 px-4 py-3 text-xs text-[#FCA5A5]"
               >
                 {errorMsg}
               </div>
@@ -252,20 +304,16 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16, ease: 'easeOut' }}
-                  className="relative z-10 space-y-5"
+                  className="space-y-4"
                 >
-                  <div className="space-y-1.5">
-                    <h2 className="font-serif-display text-3xl text-[#EDE8DF]">Welcome back</h2>
-                    <p className="text-xs sm:text-sm text-[#8E92A4] leading-relaxed">
-                      Sign in with Google to access your dashboard, analytics, and exports.
-                    </p>
-                  </div>
-
+                  <p className="text-xs text-[#8E92A4] leading-relaxed">
+                    Sign in with Google to open your dashboard, analytics, and exports.
+                  </p>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void handleGoogleAuth()}
-                    className="w-full min-h-[50px] rounded-2xl bg-[#EF4444] hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] disabled:opacity-50 transition-all cursor-pointer"
+                    className="w-full min-h-[48px] rounded-2xl bg-[#EF4444] hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] disabled:opacity-50 transition-all cursor-pointer"
                   >
                     <GoogleMark />
                     <span>{busy ? 'Redirecting...' : 'Continue with Google'}</span>
@@ -280,14 +328,11 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16, ease: 'easeOut' }}
-                  className="relative z-10 space-y-5"
+                  className="space-y-4"
                 >
-                  <div className="space-y-1.5">
-                    <h2 className="font-serif-display text-3xl text-[#EDE8DF]">Start your ledger</h2>
-                    <p className="text-xs sm:text-sm text-[#8E92A4] leading-relaxed">
-                      Google is the supported public registration method for ExpenseFLOW.
-                    </p>
-                  </div>
+                  <p className="text-xs text-[#8E92A4] leading-relaxed">
+                    Google is the supported public registration method for ExpenseFLOW.
+                  </p>
 
                   {regClosed && (
                     <div className="rounded-2xl bg-[#FFB020]/10 border border-[#FFB020]/30 px-4 py-3 text-xs text-[#FFB020]">
@@ -334,7 +379,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                       type="button"
                       disabled={busy || regClosed}
                       onClick={() => void handleGoogleAuth()}
-                      className="w-full min-h-[50px] rounded-2xl bg-[#EF4444] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] transition-all cursor-pointer"
+                      className="w-full min-h-[48px] rounded-2xl bg-[#EF4444] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] transition-all cursor-pointer"
                     >
                       <GoogleMark />
                       <span>{busy ? 'Redirecting...' : 'Continue with Google'}</span>
@@ -345,7 +390,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             </AnimatePresence>
 
             {!isSupabaseConfigured && onContinueLocal && (
-              <div className="relative z-10 pt-3 border-t border-[#EDE8DF]/10 text-center">
+              <div className="pt-3 border-t border-[#EDE8DF]/10 text-center">
                 <button
                   type="button"
                   onClick={onContinueLocal}
@@ -357,6 +402,57 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             )}
           </motion.div>
         </div>
+
+        {/* Live Embedded App Preview: Real MonthWheel + Real DashboardPage */}
+        <section
+          aria-label="Live interactive dashboard preview"
+          style={PREVIEW_THEME_VARS}
+          className="relative rounded-3xl border border-[#EDE8DF]/14 bg-[#0B0B10]/92 shadow-[0_32px_100px_rgba(0,0,0,0.8)] overflow-hidden"
+        >
+          {/* Real MonthWheel embedded in top-left corner on desktop, strip on mobile */}
+          <MonthWheel
+            months={previewMonths}
+            monthsWithData={monthsWithData}
+            selectedMonth={previewMonth}
+            onSelectMonth={setPreviewMonth}
+            status={previewMetrics.status}
+            theme="spiderman"
+            embedded
+          />
+
+          <div className="min-[900px]:pl-[176px] p-4 sm:p-6 lg:p-8">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={previewMonth}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+              >
+                <DashboardPage
+                  profile={previewProfile}
+                  entries={previewEntries}
+                  categories={DEFAULT_CATEGORIES}
+                  groups={DEFAULT_GROUPS}
+                  budgetConfig={previewBudgetConfig}
+                  selectedMonth={previewMonth}
+                  excludeLumpy={excludeLumpy}
+                  onToggleLumpy={() => setExcludeLumpy((v) => !v)}
+                  theme="spiderman"
+                  onSaveDuel={(nextDuel) =>
+                    setPreviewBudgetConfig((prev) => ({
+                      ...prev,
+                      duelsByMonth: {
+                        ...(prev.duelsByMonth ?? {}),
+                        [previewMonth]: nextDuel,
+                      },
+                    }))
+                  }
+                />
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </section>
       </main>
 
       <footer className="relative z-10 py-4 px-4 sm:px-6 text-center text-xs text-[#5B5F71]">

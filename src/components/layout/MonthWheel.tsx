@@ -10,6 +10,7 @@ interface MonthWheelProps {
   onSelectMonth: (monthKey: string) => void;
   status: BudgetStatus;
   theme?: AppTheme;
+  embedded?: boolean;
 }
 
 const STATUS_ACCENT: Record<BudgetStatus, string> = {
@@ -39,6 +40,7 @@ export function MonthWheel({
   onSelectMonth,
   status,
   theme = 'default',
+  embedded = false,
 }: MonthWheelProps) {
   const isSpidey = theme === 'spiderman';
   const accent = isSpidey && status === 'lime' ? '#EF4444' : STATUS_ACCENT[status];
@@ -222,7 +224,11 @@ export function MonthWheel({
           e.preventDefault();
           stepMonth(e.deltaY > 0 ? -1 : 1);
         }}
-        className="hidden min-[1101px]:block fixed left-0 top-[72px] z-30 w-[196px] h-[196px] select-none"
+        className={
+          embedded
+            ? 'hidden min-[900px]:block absolute left-0 top-0 z-30 w-[196px] h-[196px] select-none'
+            : 'hidden min-[1101px]:block fixed left-0 top-[72px] z-30 w-[196px] h-[196px] select-none'
+        }
       >
         <div
           ref={dialRef}
@@ -390,7 +396,13 @@ export function MonthWheel({
       </aside>
 
       {/* Tablet & Mobile (< 1101px): Scrollable Month Strip */}
-      <div className="min-[1101px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg">
+      <div
+        className={
+          embedded
+            ? 'min-[900px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg'
+            : 'min-[1101px]:hidden w-full border-b border-[#EDE8DF]/8 bg-[#0B0B10]/85 backdrop-blur-lg'
+        }
+      >
         <div className="max-w-[1340px] mx-auto px-4 min-[700px]:px-6 py-2 flex items-center justify-between gap-2">
           <button
             type="button"
@@ -424,7 +436,7 @@ export function MonthWheel({
                 >
                   {active && (
                     <motion.span
-                      layoutId="mobile-month-wheel-pill"
+                      layoutId={embedded ? 'preview-mobile-month-wheel-pill' : 'mobile-month-wheel-pill'}
                       transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                       className="absolute inset-0 -z-10 rounded-full"
                       style={{

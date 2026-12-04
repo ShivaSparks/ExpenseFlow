@@ -28,6 +28,7 @@ import type {
   BreakdownMode,
   BudgetConfig,
   Category,
+  DuelConfig,
   Entry,
   Group,
   UserProfile,
@@ -44,6 +45,7 @@ interface DashboardPageProps {
   onToggleLumpy: () => void;
   dramaticMode?: boolean;
   theme?: AppTheme;
+  onSaveDuel?: (nextDuel: DuelConfig) => void;
 }
 
 function getTimeGreeting(now: Date): string {
@@ -65,6 +67,7 @@ export function DashboardPage({
   onToggleLumpy,
   dramaticMode = false,
   theme = 'default',
+  onSaveDuel,
 }: DashboardPageProps) {
   const [mode, setMode] = useState<BreakdownMode>('categories');
 
@@ -223,6 +226,10 @@ export function DashboardPage({
               groups={groups}
               theme={theme}
               onSaveConfig={(nextDuel) => {
+                if (onSaveDuel) {
+                  onSaveDuel(nextDuel);
+                  return;
+                }
                 void expenseRepository.updateBudgetConfig({
                   duelsByMonth: {
                     ...(budgetConfig.duelsByMonth ?? {}),

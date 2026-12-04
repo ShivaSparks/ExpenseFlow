@@ -72,7 +72,7 @@ import { inspectLegacyIndexedDB, LocalMigrationPrompt } from './LocalMigrationPr
 import { ProfileMenu } from '../layout/ProfileMenu';
 
 describe('Authentication Screen & Account Menu UI', () => {
-  it('renders the revamped landing hero, interactive walkthrough reel, and Google-only auth', () => {
+  it('renders the revamped landing page with the real MonthWheel, live dummy DashboardPage, and Google-only auth', () => {
     const html = renderToStaticMarkup(
       createElement(AuthScreen, {
         availability: { state: 'NORMAL', registration_mode: 'open', maintenance_message: '' },
@@ -81,11 +81,12 @@ describe('Authentication Screen & Account Menu UI', () => {
 
     expect(html).toContain('Your money.');
     expect(html).toContain('Your clarity.');
-    expect(html).toContain('Dashboard');
-    expect(html).toContain('Month Wheel');
-    expect(html).toContain('Easy Add &amp; Icons');
-    expect(html).toContain('Campus Duel');
-    expect(html).toContain('aria-label="Pause walkthrough"');
+    expect(html).toContain('aria-label="Rotary month wheel"');
+    expect(html).toContain('Dial Month');
+    expect(html.toLowerCase()).toContain('of budget');
+    expect(html.toLowerCase()).toContain('pace projection');
+    expect(html.toLowerCase()).toContain('campus duel');
+    expect(html).toContain('This Week · Mon–Sun');
     expect(html).toContain('Continue with Google');
     expect(html).toContain('role="tablist"');
     expect(html).toContain('Login');
