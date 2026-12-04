@@ -81,10 +81,10 @@ describe('Authentication Screen & Account Menu UI', () => {
 
     expect(html).toContain('Your money.');
     expect(html).toContain('Your clarity.');
-    expect(html).toContain('Quick Log');
-    expect(html).toContain('Daily Pace');
-    expect(html).toContain('Week Rhythm');
-    expect(html).toContain('Duels &amp; Leaks');
+    expect(html).toContain('Dashboard');
+    expect(html).toContain('Month Wheel');
+    expect(html).toContain('Easy Add &amp; Icons');
+    expect(html).toContain('Campus Duel');
     expect(html).toContain('aria-label="Pause walkthrough"');
     expect(html).toContain('Continue with Google');
     expect(html).toContain('role="tablist"');
