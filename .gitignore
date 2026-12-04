@@ -1,0 +1,31 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+
+# Environment & secrets (NEVER commit .env files)
+.env
+.env.*
+!.env.example
+
+# Supabase local dev & temp state
+supabase/.temp/
+supabase/.branches/
+
+# Backups & database dumps (NEVER commit database dumps or keys)
+*.dump
+*.dump.gpg
+*.sql.bak
+
+# Logs & test artifacts
+*.log
+npm-debug.log*
+playwright-report/
+test-results/
+coverage/
+
+# OS & editor files
+.DS_Store
+Thumbs.db

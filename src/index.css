@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --bg-canvas: #0B0B10;
+  --bg-elevated: #12121A;
+  --surface-glass: rgba(20, 20, 29, 0.72);
+  --surface-glass-hover: rgba(26, 26, 38, 0.84);
+  --border-hairline: rgba(237, 232, 223, 0.08);
+  --border-strong: rgba(237, 232, 223, 0.16);
+  --text-primary: #EDE8DF;
+  --text-secondary: #8E92A4;
+  --text-muted: #5B5F71;
+  --accent-lime: #C6FF3D;
+  --accent-lime-ink: #0B0B10;
+  --accent: #C6FF3D;
+  --accent-ink: #0B0B10;
+  --accent-soft: rgba(198, 255, 61, 0.12);
+  --accent-border: rgba(198, 255, 61, 0.38);
+  --accent-glow: rgba(198, 255, 61, 0.30);
+  --accent-secondary: #38BDF8;
+  --status-amber: #FFB020;
+  --status-coral: #FF5A5F;
+}
+
+html[data-theme='spiderman'] {
+  --bg-canvas: #070912;
+  --bg-elevated: #0E1426;
+  --surface-glass: rgba(13, 17, 32, 0.80);
+  --surface-glass-hover: rgba(19, 25, 48, 0.90);
+  --border-hairline: rgba(239, 68, 68, 0.18);
+  --border-strong: rgba(59, 130, 246, 0.32);
+  --accent: #EF4444;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(239, 68, 68, 0.15);
+  --accent-border: rgba(239, 68, 68, 0.46);
+  --accent-glow: rgba(239, 68, 68, 0.36);
+  --accent-secondary: #3B82F6;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  min-height: 100dvh;
+}
+
+.font-serif-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Faint architectural grid */
+.bg-editorial-grid {
+  background-image:
+    linear-gradient(to right, rgba(237, 232, 223, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(237, 232, 223, 0.028) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, black 35%, transparent 100%);
+}
+
+/* Glass surface */
+@layer components {
+  .glass-card {
+    background: var(--surface-glass);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid var(--border-hairline);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 20px 50px -20px rgba(0, 0, 0, 0.75);
+  }
+}
+
+/* Hide native bright number input spinners */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Utility to hide scrollbars cleanly where horizontal scrolling is intentional */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* 8-second Panic Easter Egg (Sequential Gravity Drop & Disappear) */
+@keyframes panic-plummet-left {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  16% {
+    transform: translateY(-8px) rotate(-4deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(130vh) rotate(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes panic-plummet-right {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  16% {
+    transform: translateY(-8px) rotate(4deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(130vh) rotate(20deg);
+    opacity: 0;
+  }
+}
+
+.panic-falling main [data-fall="header"] {
+  animation: panic-plummet-left 1.35s 0.05s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .grid > div:nth-child(1) .glass-card {
+  animation: panic-plummet-left 1.4s 0.35s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .grid > div:nth-child(2) > .glass-card:nth-child(1),
+.panic-falling main .grid > div:nth-child(2) > div > .glass-card {
+  animation: panic-plummet-right 1.4s 0.7s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .grid > div:nth-child(2) > .glass-card:nth-child(2) {
+  animation: panic-plummet-left 1.4s 1.05s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .grid > div:nth-child(3) .glass-card {
+  animation: panic-plummet-right 1.4s 1.4s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .grid > div:nth-child(4) .glass-card {
+  animation: panic-plummet-left 1.4s 1.75s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .grid > div:nth-child(5) .glass-card {
+  animation: panic-plummet-right 1.4s 2.1s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .space-y-5 > .glass-card:nth-child(1),
+.panic-falling main .space-y-6 > .glass-card:nth-child(1) {
+  animation: panic-plummet-left 1.4s 0.4s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .space-y-4 > .glass-card:nth-child(1),
+.panic-falling main .space-y-5 > .glass-card:nth-child(2) {
+  animation: panic-plummet-right 1.4s 0.8s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .space-y-4 > .glass-card:nth-child(2),
+.panic-falling main .space-y-5 > .glass-card:nth-child(3) {
+  animation: panic-plummet-left 1.4s 1.2s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling main .space-y-4 > .glass-card:nth-child(n+3) {
+  animation: panic-plummet-right 1.4s 1.55s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling aside {
+  animation: panic-plummet-left 1.3s 2.1s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+.panic-falling header {
+  animation: panic-plummet-right 1.3s 2.45s cubic-bezier(0.55, 0.06, 0.85, 0.25) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

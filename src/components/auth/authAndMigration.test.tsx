@@ -1,0 +1,169 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+const mockDexieData = {
+  entries: [
+    {
+      id: 'demo-1',
+      date: '2026-12-01',
+      amountPaise: 99900,
+      categoryId: 'cat-lunch',
+      createdAt: 1,
+      isDemo: true,
+    },
+    {
+      id: 'real-1',
+      date: '2026-12-02',
+      amountPaise: 24500,
+      categoryId: 'cat-lunch',
+      note: 'Lunch',
+      createdAt: 2,
+      isDemo: false,
+    },
+    {
+      id: 'real-bad',
+      date: '2026-12-03',
+      amountPaise: -500,
+      categoryId: 'cat-lunch',
+      createdAt: 3,
+      isDemo: false,
+    },
+  ],
+  categories: [
+    {
+      id: 'cat-lunch',
+      name: 'Lunch',
+      icon: 'utensils' as const,
+      lumpy: false,
+      groupId: 'grp-food',
+      archived: false,
+    },
+  ],
+  groups: [{ id: 'grp-food', name: 'Food', color: '#22C55E' }],
+};
+
+vi.mock('../../data/repositoryClient', () => ({
+  authService: {
+    logout: vi.fn(async () => ({ localOnly: false, message: 'Signed out cleanly' })),
+  },
+  dexieExpenseRepository: {
+    listEntries: vi.fn(async () => mockDexieData.entries),
+    listCategories: vi.fn(async () => mockDexieData.categories),
+    listGroups: vi.fn(async () => mockDexieData.groups),
+    exportJSON: vi.fn(async () => ({})),
+  },
+  supabaseExpenseRepository: {
+    listGroups: vi.fn(async () => []),
+    listCategories: vi.fn(async () => []),
+    addGroup: vi.fn(),
+    addCategory: vi.fn(),
+    addEntry: vi.fn(),
+  },
+}));
+
+vi.mock('../../lib/supabase', () => ({
+  isSupabaseConfigured: true,
+  supabase: null,
+}));
+
+import { AuthScreen } from './AuthScreen';
+import { inspectLegacyIndexedDB, LocalMigrationPrompt } from './LocalMigrationPrompt';
+import { ProfileMenu } from '../layout/ProfileMenu';
+
+describe('Authentication Screen & Account Menu UI', () => {
+  it('renders the red-accent welcome hero, segmented tabs, Google OAuth, and password toggle', () => {
+    const html = renderToStaticMarkup(
+      createElement(AuthScreen, {
+        availability: { state: 'NORMAL', registration_mode: 'open', maintenance_message: '' },
+      })
+    );
+
+    expect(html).toContain('Your money.');
+    expect(html).toContain('Your clarity.');
+    expect(html).toContain('Daily Safe Pace');
+    expect(html).toContain('5-Second Clarity');
+    expect(html).toContain('Isolated Ledgers');
+    expect(html).toContain('Portable Statements');
+    expect(html).toContain('Expense');
+    expect(html).toContain('Continue with Google');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('Login');
+    expect(html).toContain('Create account');
+    expect(html).toContain('type="email"');
+    expect(html).toContain('type="password"');
+    expect(html).toContain('aria-label="Show password"');
+    expect(html).toContain('Sign in');
+    expect(html).not.toContain('superuser');
+  });
+
+  it('renders maintenance notice cleanly when system state is MAINTENANCE', () => {
+    const html = renderToStaticMarkup(
+      createElement(AuthScreen, {
+        availability: {
+          state: 'MAINTENANCE',
+          registration_mode: 'closed',
+          maintenance_message: 'Upgrading database.',
+        },
+      })
+    );
+
+    expect(html).toContain('Scheduled Maintenance');
+    expect(html).toContain('Upgrading database.');
+  });
+
+  it('renders a minimal top-right account avatar trigger without exposing admin labels or separate profile pages', () => {
+    const html = renderToStaticMarkup(
+      createElement(ProfileMenu, {
+        profile: {
+          id: 'local-user',
+          name: 'Shanjith Kumar',
+          email: 'shanjith@gmail.com',
+          demoEnabled: false,
+        },
+        onNotify: vi.fn(),
+      })
+    );
+
+    expect(html).toContain('aria-label="Open account menu"');
+    expect(html).toContain('SK');
+    expect(html.toLowerCase()).not.toContain('profile page');
+    expect(html.toLowerCase()).not.toContain('superuser');
+  });
+});
+
+describe('Legacy IndexedDB migration detection and safety checks', () => {
+  it('detects only non-demo valid local transactions and isolates invalid records', async () => {
+    const summary = await inspectLegacyIndexedDB();
+    expect(summary).not.toBeNull();
+    expect(summary?.validEntries).toHaveLength(1);
+    expect(summary?.validEntries[0]?.id).toBe('real-1');
+    expect(summary?.invalidEntryCount).toBe(1);
+    expect(summary?.totalPaise).toBe(24500);
+    expect(summary?.earliestDate).toBe('2026-12-02');
+    expect(summary?.latestDate).toBe('2026-12-02');
+  });
+
+  it('renders transaction count, total INR amount, recovery export, and import preview', async () => {
+    const summary = await inspectLegacyIndexedDB();
+    expect(summary).not.toBeNull();
+    if (!summary) return;
+
+    const html = renderToStaticMarkup(
+      createElement(LocalMigrationPrompt, {
+        userId: 'user-alice-uuid',
+        summary,
+        onPostpone: vi.fn(),
+        onCompleted: vi.fn(),
+        onNotify: vi.fn(),
+      })
+    );
+
+    expect(html).toContain('Import Local Browser Data?');
+    expect(html).toContain('Validated entries');
+    expect(html).toContain('₹245');
+    expect(html).toContain('Download Recovery Backup First (JSON)');
+    expect(html).toContain('Remind Me Later');
+    expect(html).toContain('Import to My Account');
+  });
+});

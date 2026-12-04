@@ -1,0 +1,55 @@
+name: Nightly Encrypted Database Backup
+
+on:
+  schedule:
+    # 02:30 IST (21:00 UTC) daily — ₹0/month using GitHub Actions + private artifacts
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  encrypted-backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install PostgreSQL 16 client & GnuPG
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client gnupg
+
+      - name: Run pg_dump & encrypt with GPG AES-256
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_GPG_PASSPHRASE" ]; then
+            echo "Missing SUPABASE_DB_URL or BACKUP_GPG_PASSPHRASE secret."
+            exit 1
+          fi
+          STAMP=$(date -u +%Y%m%d_%H%M%SZ)
+          DUMP_FILE="expenseflow_${STAMP}.dump"
+          ENC_FILE="${DUMP_FILE}.gpg"
+
+          pg_dump \
+            --format=custom \
+            --no-owner \
+            --no-privileges \
+            --schema=public \
+            --schema=private \
+            "$SUPABASE_DB_URL" \
+            -f "$DUMP_FILE"
+
+          printf '%s' "$BACKUP_GPG_PASSPHRASE" | gpg --batch --yes --passphrase-fd 0 --symmetric --cipher-algo AES256 -o "$ENC_FILE" "$DUMP_FILE"
+          shred -u "$DUMP_FILE"
+          mv "$ENC_FILE" expenseflow_latest.dump.gpg
+          ls -lh expenseflow_latest.dump.gpg
+
+      - name: Upload encrypted backup as private workflow artifact (30-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: expenseflow-db-backup-${{ github.run_id }}
+          path: expenseflow_latest.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
