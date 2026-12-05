@@ -190,7 +190,7 @@ export function QuickAddOverlay({
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent-glow)]" />
                   <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E92A4]">
-                    Quick Log · Under 5s
+                    Quick Log
                   </span>
                 </div>
                 <button
