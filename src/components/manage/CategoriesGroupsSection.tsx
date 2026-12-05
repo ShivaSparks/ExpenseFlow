@@ -315,13 +315,14 @@ export function CategoriesGroupsSection({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const addCategoryCardRef = useRef<HTMLDivElement | null>(null);
-  const newCatInputRef = useRef<HTMLInputElement | null>(null);
+  const addGroupCardRef = useRef<HTMLDivElement | null>(null);
   const groupElRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const catRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const catHelpBtnRef = useRef<HTMLButtonElement | null>(null);
   const groupHelpBtnRef = useRef<HTMLButtonElement | null>(null);
   const guideTimerRef = useRef<number | null>(null);
   const guideScrollTimerRef = useRef<number | null>(null);
+  const tourTimersRef = useRef<number[]>([]);
   const lastHighlightKeyRef = useRef(0);
   const guideSeqRef = useRef(0);
   const dropTargetRef = useRef<DropTarget | null>(null);
@@ -329,11 +330,30 @@ export function CategoriesGroupsSection({
 
   const [guide, setGuide] = useState<GuideArrowState | null>(null);
   const [guideTouched, setGuideTouched] = useState(false);
-  const [highlightCreateCards, setHighlightCreateCards] = useState(false);
+  const [tourPhase, setTourPhase] = useState<
+    | 'idle'
+    | 'cat-outline'
+    | 'cat-shrink'
+    | 'cat-active'
+    | 'group-outline'
+    | 'group-shrink'
+    | 'group-active'
+  >('idle');
+
+  const clearTourTimers = () => {
+    tourTimersRef.current.forEach((id) => window.clearTimeout(id));
+    tourTimersRef.current = [];
+  };
+
+  const cancelTour = () => {
+    clearTourTimers();
+    setTourPhase('idle');
+  };
 
   useEffect(() => {
     return () => {
       cleanupDragRef.current?.();
+      clearTourTimers();
       if (guideTimerRef.current) window.clearTimeout(guideTimerRef.current);
       if (guideScrollTimerRef.current) window.clearTimeout(guideScrollTimerRef.current);
     };
@@ -343,20 +363,42 @@ export function CategoriesGroupsSection({
     if (!highlightRequestKey || highlightRequestKey === lastHighlightKeyRef.current) return;
     lastHighlightKeyRef.current = highlightRequestKey;
 
-    setHighlightCreateCards(true);
+    clearTourTimers();
+    setGuide(null);
+    setGuideTouched(false);
+    setTourPhase('cat-outline');
     addCategoryCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    newCatInputRef.current?.focus({ preventScroll: true });
 
-    const fireGuideTimer = window.setTimeout(() => {
-      triggerGuide('category');
-    }, 220);
-    const clearHighlightTimer = window.setTimeout(() => {
-      setHighlightCreateCards(false);
-    }, 4200);
+    const schedule = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      tourTimersRef.current.push(id);
+    };
+
+    // Stage 1: Category card outline shrinks into "What's this?" -> auto-triggers category guide
+    schedule(() => setTourPhase('cat-shrink'), 650);
+    schedule(() => {
+      setTourPhase('cat-active');
+      triggerGuide('category', 2700);
+    }, 960);
+
+    // Stage 2: Group card highlights -> shrinks into "What's this?" -> auto-triggers group guide
+    schedule(() => {
+      setGuide(null);
+      setGuideTouched(false);
+      setTourPhase('group-outline');
+      addGroupCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 3850);
+    schedule(() => setTourPhase('group-shrink'), 4500);
+    schedule(() => {
+      setTourPhase('group-active');
+      triggerGuide('group', 2700);
+    }, 4810);
+
+    // Done
+    schedule(() => setTourPhase('idle'), 7650);
 
     return () => {
-      window.clearTimeout(fireGuideTimer);
-      window.clearTimeout(clearHighlightTimer);
+      clearTourTimers();
     };
   }, [highlightRequestKey]);
 
@@ -387,7 +429,7 @@ export function CategoriesGroupsSection({
     };
   }, [guide]);
 
-  const triggerGuide = (kind: 'category' | 'group') => {
+  const triggerGuide = (kind: 'category' | 'group', durationMs = 4200) => {
     if (guideTimerRef.current) {
       window.clearTimeout(guideTimerRef.current);
       guideTimerRef.current = null;
@@ -488,7 +530,7 @@ export function CategoriesGroupsSection({
       guideTimerRef.current = window.setTimeout(() => {
         setGuide(null);
         setGuideTouched(false);
-      }, 4200);
+      }, durationMs);
     };
 
     const tRect = targetEl.getBoundingClientRect();
@@ -772,39 +814,63 @@ export function CategoriesGroupsSection({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <GlassCard
           ref={addCategoryCardRef}
-          className={`p-5 space-y-4 transition-all duration-300 ${
-            highlightCreateCards
-              ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/50'
-              : ''
-          }`}
+          className="relative p-5 space-y-4 overflow-visible"
         >
+          {(tourPhase === 'cat-outline' || tourPhase === 'cat-shrink') && (
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={
+                tourPhase === 'cat-shrink'
+                  ? { opacity: 0, scale: 0.06 }
+                  : { opacity: 1, scale: 1 }
+              }
+              transition={
+                tourPhase === 'cat-shrink'
+                  ? { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
+                  : { duration: 0.22, ease: 'easeOut' }
+              }
+              style={{ transformOrigin: 'calc(100% - 46px) 28px' }}
+              className="pointer-events-none absolute inset-0 z-20 rounded-3xl border-2 border-[var(--accent)]"
+            />
+          )}
+
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans text-xl font-semibold tracking-tight text-[#EDE8DF]">
               Add Category
             </h2>
-            <button
+            <motion.button
               ref={catHelpBtnRef}
               type="button"
-              onClick={() => triggerGuide('category')}
+              onClick={() => {
+                cancelTour();
+                triggerGuide('category');
+              }}
+              animate={
+                tourPhase === 'cat-active'
+                  ? { scale: [1, 0.84, 1.1, 1] }
+                  : { scale: 1 }
+              }
+              transition={{ duration: 0.32, ease: 'easeOut' }}
               aria-label="What is a category? Highlight an example"
-              className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-all cursor-pointer shrink-0 ${
-                guide?.kind === 'category' || highlightCreateCards
+              className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+                guide?.kind === 'category' || tourPhase === 'cat-active'
                   ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
                   : 'bg-[#14141F] text-[#9A9EB0] border-[#EDE8DF]/15 hover:text-[var(--accent)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]'
               }`}
             >
               What's this?
-            </button>
+            </motion.button>
           </div>
           <form onSubmit={handleAddCategory} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
-                ref={newCatInputRef}
                 id="new-category-name"
                 name="newCategoryName"
                 type="text"
                 placeholder="Category name (e.g. Spotify)"
                 value={newCatName}
+                onFocus={cancelTour}
                 onChange={(e) => handleNewCatNameChange(e.target.value)}
                 aria-label="Category name"
                 className="min-h-[44px] rounded-xl bg-[#0B0B10]/85 border border-[#EDE8DF]/10 px-3.5 text-xs text-[#EDE8DF] placeholder:text-[#7C8096] focus:outline-none focus:border-[var(--accent-border)]"
@@ -889,29 +955,54 @@ export function CategoriesGroupsSection({
         </GlassCard>
 
         <GlassCard
-          className={`p-5 space-y-4 transition-all duration-300 ${
-            highlightCreateCards
-              ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40'
-              : ''
-          }`}
+          ref={addGroupCardRef}
+          className="relative p-5 space-y-4 overflow-visible"
         >
+          {(tourPhase === 'group-outline' || tourPhase === 'group-shrink') && (
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={
+                tourPhase === 'group-shrink'
+                  ? { opacity: 0, scale: 0.06 }
+                  : { opacity: 1, scale: 1 }
+              }
+              transition={
+                tourPhase === 'group-shrink'
+                  ? { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
+                  : { duration: 0.22, ease: 'easeOut' }
+              }
+              style={{ transformOrigin: 'calc(100% - 46px) 28px' }}
+              className="pointer-events-none absolute inset-0 z-20 rounded-3xl border-2 border-[#A78BFA]"
+            />
+          )}
+
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans text-xl font-semibold tracking-tight text-[#EDE8DF]">
               Add Group
             </h2>
-            <button
+            <motion.button
               ref={groupHelpBtnRef}
               type="button"
-              onClick={() => triggerGuide('group')}
+              onClick={() => {
+                cancelTour();
+                triggerGuide('group');
+              }}
+              animate={
+                tourPhase === 'group-active'
+                  ? { scale: [1, 0.84, 1.1, 1] }
+                  : { scale: 1 }
+              }
+              transition={{ duration: 0.32, ease: 'easeOut' }}
               aria-label="What is a group? Highlight an example"
-              className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-all cursor-pointer shrink-0 ${
-                guide?.kind === 'group'
-                  ? 'bg-[#A78BFA] text-[#0B0B10] border-[#A78BFA] shadow-[0_0_16px_rgba(167,139,250,0.65)]'
+              className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+                guide?.kind === 'group' || tourPhase === 'group-active'
+                  ? 'bg-[#A78BFA] text-[#0B0B10] border-[#A78BFA]'
                   : 'bg-[#14141F] text-[#9A9EB0] border-[#EDE8DF]/15 hover:text-[#A78BFA] hover:border-[#A78BFA]/60 hover:bg-[#A78BFA]/10'
               }`}
             >
               What's this?
-            </button>
+            </motion.button>
           </div>
           <form onSubmit={handleAddGroup} className="space-y-3">
             <input
@@ -920,6 +1011,7 @@ export function CategoriesGroupsSection({
               type="text"
               placeholder="Group name (e.g. Subscriptions)"
               value={newGroupName}
+              onFocus={cancelTour}
               onChange={(e) => setNewGroupName(e.target.value)}
               aria-label="Group name"
               className="w-full min-h-[44px] rounded-xl bg-[#0B0B10]/85 border border-[#EDE8DF]/10 px-3.5 text-xs text-[#EDE8DF] placeholder:text-[#7C8096] focus:outline-none focus:border-[var(--accent-border)]"
