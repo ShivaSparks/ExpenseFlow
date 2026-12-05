@@ -104,11 +104,10 @@ export function ProfileMenu({ profile, onNotify, onSignedOut }: ProfileMenuProps
     if (signingOut) return;
     setSigningOut(true);
     try {
-      const res = await authService.logout();
+      await authService.logout();
       setEditingName(false);
       setOpen(false);
       onSignedOut?.();
-      onNotify(res.localOnly ? 'Signed out cleanly' : res.message, 'neutral');
     } catch (err: unknown) {
       onNotify(err instanceof Error ? err.message : 'Sign out failed. Please try again.', 'coral');
     } finally {

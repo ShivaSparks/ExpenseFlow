@@ -121,21 +121,16 @@ export function EntriesSection({
   const handleDeleteSelected = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    const deleted = await expenseRepository.deleteEntries(ids);
-    setSelectedIds(new Set());
-    setEditingId(null);
-    if (deleted.length === 0) return;
-
-    onNotify(
-      `Deleted ${deleted.length} ${deleted.length === 1 ? 'entry' : 'entries'}`,
-      'neutral',
-      {
-        label: 'Undo',
-        onAction: () => {
-          void expenseRepository.restoreEntries(deleted);
-        },
-      }
-    );
+    try {
+      await expenseRepository.deleteEntries(ids);
+      setSelectedIds(new Set());
+      setEditingId(null);
+    } catch (err: unknown) {
+      onNotify(
+        err instanceof Error ? err.message : 'Failed to delete selected entries.',
+        'coral'
+      );
+    }
   };
 
   const startEdit = (entry: Entry) => {
@@ -160,15 +155,11 @@ export function EntriesSection({
   };
 
   const handleDelete = async (entry: Entry) => {
-    const deleted = await expenseRepository.deleteEntry(entry.id);
-    if (!deleted) return;
-    const catName = catMap.get(deleted.categoryId)?.name ?? 'Entry';
-    onNotify(`Deleted ${catName} · ${formatINR(deleted.amountPaise)}`, 'neutral', {
-      label: 'Undo',
-      onAction: () => {
-        void expenseRepository.restoreEntry(deleted);
-      },
-    });
+    try {
+      await expenseRepository.deleteEntry(entry.id);
+    } catch (err: unknown) {
+      onNotify(err instanceof Error ? err.message : 'Failed to delete entry.', 'coral');
+    }
   };
 
   return (

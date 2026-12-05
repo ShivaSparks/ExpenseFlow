@@ -673,11 +673,13 @@ export function CategoriesGroupsSection({
   };
 
   const handleArchiveOrDelete = async (cat: Category) => {
-    const res = await expenseRepository.archiveOrDeleteCategory(cat.id);
-    if (res.archived) {
-      onNotify(`Archived "${cat.name}" (past entries preserved)`, 'neutral');
-    } else {
-      onNotify(`Deleted unused category "${cat.name}"`, 'neutral');
+    try {
+      await expenseRepository.archiveOrDeleteCategory(cat.id);
+    } catch (err: unknown) {
+      onNotify(
+        err instanceof Error ? err.message : 'Unable to delete or archive category.',
+        'coral'
+      );
     }
   };
 
@@ -685,18 +687,8 @@ export function CategoriesGroupsSection({
     if (groups.length <= 1 || deletingGroupId) return;
     setDeletingGroupId(group.id);
     try {
-      const res = await expenseRepository.deleteGroup(group.id);
+      await expenseRepository.deleteGroup(group.id);
       setConfirmDeleteGroupId(null);
-      if (res.movedCategoriesCount > 0 && res.fallbackGroupName) {
-        onNotify(
-          `Deleted ${group.name} · moved ${res.movedCategoriesCount} ${
-            res.movedCategoriesCount === 1 ? 'category' : 'categories'
-          } to ${res.fallbackGroupName}`,
-          'neutral'
-        );
-      } else {
-        onNotify(`Deleted group ${group.name}`, 'neutral');
-      }
     } catch (err: unknown) {
       onNotify(err instanceof Error ? err.message : 'Unable to delete group.', 'coral');
     } finally {
