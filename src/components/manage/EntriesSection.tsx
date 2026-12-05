@@ -189,7 +189,7 @@ export function EntriesSection({
             className="hidden min-[700px]:inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--accent)] hover:brightness-110 px-4 text-xs font-semibold text-[var(--accent-ink)] transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Quick Add</span>
+            <span>Add</span>
           </button>
         </div>
 

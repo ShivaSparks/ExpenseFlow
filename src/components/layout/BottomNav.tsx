@@ -16,22 +16,23 @@ const ITEMS: { value: AppPage; label: string; Icon: typeof LayoutDashboard }[] =
 
 export function BottomNav({ page, onNavigate, onOpenQuickAdd }: BottomNavProps) {
   return (
-    <div className="min-[700px]:hidden">
-      {/* Floating + Add FAB */}
+    <>
+      {/* Floating + Add FAB (Mobile + Desktop) */}
       <motion.button
         type="button"
         whileTap={{ scale: 0.92 }}
         onClick={onOpenQuickAdd}
         aria-label="Quick add expense"
-        className="fixed right-4 bottom-24 z-40 w-14 h-14 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] border border-white/10 flex items-center justify-center cursor-pointer"
+        title="Add expense (N)"
+        className="fixed right-4 bottom-24 min-[700px]:right-7 min-[700px]:bottom-7 z-40 w-14 h-14 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] border border-white/10 hover:brightness-110 flex items-center justify-center cursor-pointer transition-all"
       >
         <Plus className="w-6 h-6" strokeWidth={2.5} />
       </motion.button>
 
-      {/* Bottom Tab Bar */}
+      {/* Bottom Tab Bar (Mobile only) */}
       <nav
         aria-label="Primary navigation"
-        className="fixed bottom-0 inset-x-0 z-40 border-t border-[#EDE8DF]/10 bg-[#090B12] pb-[env(safe-area-inset-bottom)]"
+        className="min-[700px]:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#EDE8DF]/10 bg-[#090B12] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-3 h-16 px-2">
           {ITEMS.map(({ value, label, Icon }) => {
@@ -62,6 +63,6 @@ export function BottomNav({ page, onNavigate, onOpenQuickAdd }: BottomNavProps) 
           })}
         </div>
       </nav>
-    </div>
+    </>
   );
 }
