@@ -494,7 +494,7 @@ export function App() {
             theme={theme}
           />
 
-          <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 min-[700px]:px-6 min-[1101px]:pl-[164px] min-[1101px]:pr-8 pt-6 pb-28 min-[700px]:pb-12">
+          <main className="flex-1 w-full max-w-[1440px] mx-auto px-3.5 min-[700px]:px-6 min-[1101px]:pl-[164px] min-[1101px]:pr-8 pt-4 min-[1101px]:pt-6 pb-28 min-[700px]:pb-12">
             {store.error ? (
               <div className="glass-card rounded-3xl p-8 text-center space-y-2 border-[#FF5A5F]/30">
                 <h2 className="font-serif-display text-3xl text-[#FF5A5F]">Local Storage Error</h2>

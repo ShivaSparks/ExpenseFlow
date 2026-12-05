@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Hand, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import {
   DEFAULT_BUDGET_CONFIG,
   DEFAULT_CATEGORIES,
@@ -225,20 +225,20 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-9 space-y-6 sm:space-y-8">
+      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-9 space-y-5 sm:space-y-8">
         {/* Top Row: Editorial Welcome + Focused Google Auth */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6 sm:gap-8 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-5 sm:gap-8 lg:gap-12 items-center">
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="space-y-2.5 sm:space-y-3 text-center lg:text-left"
+            className="space-y-2 sm:space-y-3 text-center lg:text-left"
           >
-            <h1 className="font-serif-display text-[2.15rem] sm:text-5xl lg:text-[3.9rem] leading-[1.02] tracking-tight text-[#EDE8DF]">
+            <h1 className="font-serif-display text-[2rem] sm:text-5xl lg:text-[3.9rem] leading-[1.02] tracking-tight text-[#EDE8DF]">
               Your money.{' '}
               <span className="italic text-[#EF4444]">Your clarity.</span>
             </h1>
-            <p className="text-sm sm:text-base text-[#9CA3B5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
+            <p className="text-[13px] sm:text-base text-[#9CA3B5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
               Dial the month wheel below to try the real dashboard — toggle rare purchases, switch breakdown views, or edit a monthly duel before you sign in.
             </p>
           </motion.section>
@@ -248,7 +248,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             initial={{ opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.35, delay: 0.05, ease: 'easeOut' }}
-            className="w-full max-w-[430px] mx-auto lg:ml-auto lg:mr-0 rounded-3xl bg-[#0F111A]/94 backdrop-blur-2xl border border-[#EDE8DF]/14 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.75)] space-y-4 relative overflow-hidden"
+            className="w-full max-w-[430px] mx-auto lg:ml-auto lg:mr-0 rounded-2xl sm:rounded-3xl bg-[#0F111A]/94 backdrop-blur-2xl border border-[#EDE8DF]/14 p-4 sm:p-6 shadow-[0_24px_80px_rgba(0,0,0,0.75)] space-y-3 sm:space-y-4 relative overflow-hidden"
           >
             <div
               role="tablist"
@@ -448,9 +448,9 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
               </div>
 
               {/* Mobile / Tablet compact hint pointing onto semicircular wheel */}
-              <div className="min-[1024px]:hidden flex items-center justify-center gap-2 pt-2 pb-4">
+              <div className="min-[1024px]:hidden flex items-center justify-center gap-2 pt-1 pb-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444]/14 border border-[#EF4444]/35 px-3 py-1 font-serif-display italic text-sm text-[#FCA5A5] shadow-[0_0_16px_rgba(239,68,68,0.22)]">
-                  ↓ Drag the wheel arc to dial months
+                  ↓ Flick or drag the wheel below
                 </span>
               </div>
             </motion.div>
@@ -476,97 +476,8 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                 status={previewMetrics.status}
                 theme="spiderman"
                 embedded
+                showSwipeHint={!hasDialed}
               />
-
-              {/* Animated hand-drag gesture gliding along the rotary arc until user dials */}
-              <AnimatePresence>
-                {!hasDialed && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                    aria-hidden="true"
-                    className="hidden min-[1024px]:block pointer-events-none absolute left-0 top-0 w-[196px] h-[196px] z-40"
-                  >
-                    <svg viewBox="0 0 196 196" className="w-full h-full overflow-visible">
-                      <path
-                        d="M 92 48 A 118 118 0 0 1 40 97"
-                        fill="none"
-                        stroke="#EF4444"
-                        strokeOpacity="0.45"
-                        strokeWidth="1.8"
-                        strokeDasharray="4 4"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <motion.div
-                      animate={{
-                        x: [92, 74, 42, 74, 92],
-                        y: [46, 74, 97, 74, 46],
-                        rotate: [-14, -6, 6, -6, -14],
-                      }}
-                      transition={{
-                        duration: 2.8,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                      }}
-                      className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2"
-                    >
-                      <span className="relative flex items-center justify-center w-8 h-8">
-                        <span className="absolute inset-0 rounded-full bg-[#EF4444]/30 animate-ping" />
-                        <span className="relative w-7 h-7 rounded-full bg-[#121420]/95 border border-[#EF4444]/70 shadow-[0_0_16px_rgba(239,68,68,0.55)] flex items-center justify-center text-[#EDE8DF]">
-                          <Hand className="w-3.5 h-3.5" />
-                        </span>
-                      </span>
-                    </motion.div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Mobile animated hand-drag gesture gliding along the semicircular top arc */}
-              <AnimatePresence>
-                {!hasDialed && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                    aria-hidden="true"
-                    className="min-[1024px]:hidden pointer-events-none absolute left-1/2 -translate-x-1/2 top-0 w-[340px] h-[154px] z-40"
-                  >
-                    <svg viewBox="0 0 340 154" className="w-full h-full overflow-visible">
-                      <path
-                        d="M 102 90 A 142 142 0 0 1 238 90"
-                        fill="none"
-                        stroke="#EF4444"
-                        strokeOpacity="0.45"
-                        strokeWidth="1.8"
-                        strokeDasharray="4 4"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <motion.div
-                      animate={{
-                        x: [236, 170, 104, 170, 236],
-                        y: [92, 72, 92, 72, 92],
-                        rotate: [10, 0, -10, 0, 10],
-                      }}
-                      transition={{
-                        duration: 2.8,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                      }}
-                      className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2"
-                    >
-                      <span className="relative flex items-center justify-center w-8 h-8">
-                        <span className="absolute inset-0 rounded-full bg-[#EF4444]/30 animate-ping" />
-                        <span className="relative w-7 h-7 rounded-full bg-[#121420]/95 border border-[#EF4444]/70 shadow-[0_0_16px_rgba(239,68,68,0.55)] flex items-center justify-center text-[#EDE8DF]">
-                          <Hand className="w-3.5 h-3.5" />
-                        </span>
-                      </span>
-                    </motion.div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
 
             <div className="flex-1 min-w-0 px-3 sm:px-6 min-[1024px]:pl-2 min-[1024px]:pr-8 pt-4 sm:pt-6 pb-6 sm:pb-8">
