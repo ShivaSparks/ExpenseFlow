@@ -160,7 +160,6 @@ function MagicGuideOverlay({
     };
   }, [guide.runId]);
 
-  const filterId = `magic-arrow-glow-${guide.runId}`;
   const color = guide.kind === 'category' ? 'var(--accent)' : '#A78BFA';
   const sparkLight = guide.kind === 'category' ? '#FFFFFF' : '#DDD6FE';
 
@@ -169,33 +168,22 @@ function MagicGuideOverlay({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
+      transition={{ duration: 0.22 }}
       aria-hidden="true"
       className="absolute inset-0 !m-0 w-full h-full pointer-events-none z-40 overflow-visible"
     >
-      <defs>
-        <filter id={filterId} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="4" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
-      {/* Soft aura trail */}
+      {/* Crisp subtle outer stroke */}
       <path
         ref={glowPathRef}
         d={guide.pathD}
         fill="none"
         stroke={color}
-        strokeWidth={7}
+        strokeWidth={5}
         strokeLinecap="round"
-        strokeOpacity={0.26}
-        filter={`url(#${filterId})`}
+        strokeOpacity={0.2}
       />
 
-      {/* Crisp luminous curved path */}
+      {/* Crisp curved path */}
       <path
         ref={pathRef}
         d={guide.pathD}
@@ -203,7 +191,6 @@ function MagicGuideOverlay({
         stroke={color}
         strokeWidth={2.5}
         strokeLinecap="round"
-        filter={`url(#${filterId})`}
       />
 
       {/* Origin ember */}
@@ -215,7 +202,7 @@ function MagicGuideOverlay({
       <circle ref={spark3Ref} r={1.4} fill={color} opacity={0} />
 
       {/* Traveling arrowhead */}
-      <g ref={tipRef} opacity={0} filter={`url(#${filterId})`}>
+      <g ref={tipRef} opacity={0}>
         <path d="M -10 -5.5 L 2 0 L -10 5.5 L -7 0 Z" fill={color} />
       </g>
 
@@ -402,55 +389,63 @@ export function CategoriesGroupsSection({
       tourTimersRef.current.push(id);
     };
 
+    const scrollIfNeeded = (el: HTMLDivElement | null) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < 72 || r.bottom > window.innerHeight - 72) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    };
+
     // Wait 1 frame so card & button bounds are painted before measuring box-to-pill morph
     schedule(() => {
-      addCategoryCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      scrollIfNeeded(addCategoryCardRef.current);
       const catBox = measureOutlineMorphBox(addCategoryCardRef.current, catHelpBtnRef.current);
       if (catBox) setOutlineBox(catBox);
       setTourPhase('cat-outline');
     }, 30);
 
-    // Resize big Add Category outline smoothly straight into the "What's this?" button
+    // Resize big Add Category outline cleanly into "What's this?" using pure GPU transform
     schedule(() => {
       completedHighlightKeyRef.current = highlightRequestKey;
       const freshCatBox = measureOutlineMorphBox(addCategoryCardRef.current, catHelpBtnRef.current);
       if (freshCatBox) setOutlineBox(freshCatBox);
       setTourPhase('cat-shrink');
-    }, 680);
+    }, 620);
 
     // Auto-click "What's this?" for Category and run category spotlight guide
     schedule(() => {
       setOutlineBox(null);
       setTourPhase('cat-active');
       triggerGuide('category', 2700);
-    }, 1080);
+    }, 980);
 
     // Stage 2: Highlight Add Group -> resize/shrink into Group's "What's this?" -> auto-trigger group guide
     schedule(() => {
       setGuide(null);
       setGuideTouched(false);
-      addGroupCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      scrollIfNeeded(addGroupCardRef.current);
       const grpBox = measureOutlineMorphBox(addGroupCardRef.current, groupHelpBtnRef.current);
       if (grpBox) setOutlineBox(grpBox);
       setTourPhase('group-outline');
-    }, 3950);
+    }, 3820);
 
     schedule(() => {
       const freshGrpBox = measureOutlineMorphBox(addGroupCardRef.current, groupHelpBtnRef.current);
       if (freshGrpBox) setOutlineBox(freshGrpBox);
       setTourPhase('group-shrink');
-    }, 4600);
+    }, 4420);
 
     schedule(() => {
       setOutlineBox(null);
       setTourPhase('group-active');
       triggerGuide('group', 2700);
-    }, 5000);
+    }, 4780);
 
     schedule(() => {
       setOutlineBox(null);
       setTourPhase('idle');
-    }, 7850);
+    }, 7600);
 
     return () => {
       clearTourTimers();
@@ -993,38 +988,42 @@ export function CategoriesGroupsSection({
             <motion.div
               aria-hidden="true"
               initial={{
-                left: 0,
-                top: 0,
-                width: outlineBox.cardW,
-                height: outlineBox.cardH,
-                borderRadius: 24,
+                x: 0,
+                y: 0,
+                scaleX: 1,
+                scaleY: 1,
                 opacity: 0,
               }}
               animate={
                 tourPhase === 'cat-shrink'
                   ? {
-                      left: outlineBox.btnLeft,
-                      top: outlineBox.btnTop,
-                      width: outlineBox.btnW,
-                      height: outlineBox.btnH,
-                      borderRadius: 999,
-                      opacity: 1,
+                      x: outlineBox.btnLeft,
+                      y: outlineBox.btnTop,
+                      scaleX: outlineBox.btnW / outlineBox.cardW,
+                      scaleY: outlineBox.btnH / outlineBox.cardH,
+                      opacity: 0.9,
                     }
                   : {
-                      left: 0,
-                      top: 0,
-                      width: outlineBox.cardW,
-                      height: outlineBox.cardH,
-                      borderRadius: 24,
+                      x: 0,
+                      y: 0,
+                      scaleX: 1,
+                      scaleY: 1,
                       opacity: 1,
                     }
               }
               transition={
                 tourPhase === 'cat-shrink'
-                  ? { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
-                  : { duration: 0.2, ease: 'easeOut' }
+                  ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+                  : { duration: 0.18, ease: 'easeOut' }
               }
-              className="pointer-events-none absolute !m-0 z-20 border-2 border-[var(--accent)] box-border"
+              style={{
+                left: 0,
+                top: 0,
+                width: outlineBox.cardW,
+                height: outlineBox.cardH,
+                transformOrigin: '0 0',
+              }}
+              className="pointer-events-none absolute !m-0 z-20 rounded-3xl border-2 border-[var(--accent)] box-border will-change-transform"
             />
           )}
         </GlassCard>
@@ -1101,38 +1100,42 @@ export function CategoriesGroupsSection({
             <motion.div
               aria-hidden="true"
               initial={{
-                left: 0,
-                top: 0,
-                width: outlineBox.cardW,
-                height: outlineBox.cardH,
-                borderRadius: 24,
+                x: 0,
+                y: 0,
+                scaleX: 1,
+                scaleY: 1,
                 opacity: 0,
               }}
               animate={
                 tourPhase === 'group-shrink'
                   ? {
-                      left: outlineBox.btnLeft,
-                      top: outlineBox.btnTop,
-                      width: outlineBox.btnW,
-                      height: outlineBox.btnH,
-                      borderRadius: 999,
-                      opacity: 1,
+                      x: outlineBox.btnLeft,
+                      y: outlineBox.btnTop,
+                      scaleX: outlineBox.btnW / outlineBox.cardW,
+                      scaleY: outlineBox.btnH / outlineBox.cardH,
+                      opacity: 0.9,
                     }
                   : {
-                      left: 0,
-                      top: 0,
-                      width: outlineBox.cardW,
-                      height: outlineBox.cardH,
-                      borderRadius: 24,
+                      x: 0,
+                      y: 0,
+                      scaleX: 1,
+                      scaleY: 1,
                       opacity: 1,
                     }
               }
               transition={
                 tourPhase === 'group-shrink'
-                  ? { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
-                  : { duration: 0.2, ease: 'easeOut' }
+                  ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+                  : { duration: 0.18, ease: 'easeOut' }
               }
-              className="pointer-events-none absolute !m-0 z-20 border-2 border-[#A78BFA] box-border"
+              style={{
+                left: 0,
+                top: 0,
+                width: outlineBox.cardW,
+                height: outlineBox.cardH,
+                transformOrigin: '0 0',
+              }}
+              className="pointer-events-none absolute !m-0 z-20 rounded-3xl border-2 border-[#A78BFA] box-border will-change-transform"
             />
           )}
         </GlassCard>
