@@ -417,6 +417,51 @@ export class SupabaseExpenseRepository implements ExpenseRepository {
     return mapGroup(data as DbGroupRow);
   }
 
+  async deleteGroup(
+    id: string
+  ): Promise<{ movedCategoriesCount: number; fallbackGroupName?: string }> {
+    const uid = await requireUserId();
+    const client = getClient();
+    const allGroups = await this.listGroups();
+
+    if (!allGroups.some((g) => g.id === id)) {
+      throw new Error('Group not found.');
+    }
+    if (allGroups.length <= 1) {
+      throw new Error('Cannot delete your last remaining group.');
+    }
+
+    const { data: catRows, error: catErr } = await client
+      .from('categories')
+      .select('id')
+      .eq('user_id', uid)
+      .eq('group_id', id);
+    if (catErr) throw new Error(catErr.message);
+
+    const movedCategoriesCount = (catRows ?? []).length;
+    let fallbackGroupName: string | undefined;
+
+    if (movedCategoriesCount > 0) {
+      const fallback =
+        allGroups.find((g) => g.id !== id && g.name.trim().toLowerCase() === 'other') ??
+        allGroups.find((g) => g.id !== id)!;
+      fallbackGroupName = fallback.name;
+
+      const { error: moveErr } = await client
+        .from('categories')
+        .update({ group_id: fallback.id })
+        .eq('user_id', uid)
+        .eq('group_id', id);
+      if (moveErr) throw new Error(moveErr.message);
+    }
+
+    const { error: delErr } = await client.from('groups').delete().eq('id', id).eq('user_id', uid);
+    if (delErr) throw new Error(delErr.message);
+
+    emitDataChanged();
+    return { movedCategoriesCount, fallbackGroupName };
+  }
+
   async getBudgetConfig(): Promise<BudgetConfig> {
     const uid = await requireUserId();
     const client = getClient();

@@ -67,6 +67,8 @@ export interface ExpenseRepository {
   listGroups(): Promise<Group[]>;
   addGroup(input: { name: string; color: string }): Promise<Group>;
   updateGroup(id: string, patch: Partial<Pick<Group, 'name' | 'color'>>): Promise<Group>;
+  /** Reassigns any categories in the group to a fallback group, then deletes the group. */
+  deleteGroup(id: string): Promise<{ movedCategoriesCount: number; fallbackGroupName?: string }>;
 
   // Budgets
   getBudgetConfig(): Promise<BudgetConfig>;

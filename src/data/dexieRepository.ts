@@ -273,6 +273,43 @@ export class DexieExpenseRepository implements ExpenseRepository {
     return updated;
   }
 
+  async deleteGroup(
+    id: string
+  ): Promise<{ movedCategoriesCount: number; fallbackGroupName?: string }> {
+    await this.ensureInitialized();
+    return this.database.transaction(
+      'rw',
+      this.database.groups,
+      this.database.categories,
+      async () => {
+        const allGroups = await this.database.groups.toArray();
+        const target = allGroups.find((g) => g.id === id);
+        if (!target) throw new Error('Group not found.');
+        if (allGroups.length <= 1) {
+          throw new Error('Cannot delete your last remaining group.');
+        }
+
+        const catsInGroup = await this.database.categories.where('groupId').equals(id).toArray();
+        let fallbackGroupName: string | undefined;
+
+        if (catsInGroup.length > 0) {
+          const fallback =
+            allGroups.find((g) => g.id !== id && g.name.trim().toLowerCase() === 'other') ??
+            allGroups.find((g) => g.id !== id)!;
+          fallbackGroupName = fallback.name;
+          await Promise.all(
+            catsInGroup.map((c) =>
+              this.database.categories.update(c.id, { groupId: fallback.id })
+            )
+          );
+        }
+
+        await this.database.groups.delete(id);
+        return { movedCategoriesCount: catsInGroup.length, fallbackGroupName };
+      }
+    );
+  }
+
   async getBudgetConfig(): Promise<BudgetConfig> {
     await this.ensureInitialized();
     const cfg = await this.database.budgets.get('default');

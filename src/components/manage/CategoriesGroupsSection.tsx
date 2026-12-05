@@ -334,9 +334,11 @@ export function CategoriesGroupsSection({
   const [catNameDraft, setCatNameDraft] = useState('');
   const [catIconDraft, setCatIconDraft] = useState<CategoryIconName>('tag');
 
-  // Inline rename group
+  // Inline rename & delete confirm group
   const [renamingGroupId, setRenamingGroupId] = useState<string | null>(null);
   const [groupNameDraft, setGroupNameDraft] = useState('');
+  const [confirmDeleteGroupId, setConfirmDeleteGroupId] = useState<string | null>(null);
+  const [deletingGroupId, setDeletingGroupId] = useState<string | null>(null);
 
   // Window-based pointer drag & drop (works reliably for both intra-group reorder & cross-group move)
   const [draggingCat, setDraggingCat] = useState<Category | null>(null);
@@ -676,6 +678,29 @@ export function CategoriesGroupsSection({
       onNotify(`Archived "${cat.name}" (past entries preserved)`, 'neutral');
     } else {
       onNotify(`Deleted unused category "${cat.name}"`, 'neutral');
+    }
+  };
+
+  const handleDeleteGroup = async (group: Group) => {
+    if (groups.length <= 1 || deletingGroupId) return;
+    setDeletingGroupId(group.id);
+    try {
+      const res = await expenseRepository.deleteGroup(group.id);
+      setConfirmDeleteGroupId(null);
+      if (res.movedCategoriesCount > 0 && res.fallbackGroupName) {
+        onNotify(
+          `Deleted ${group.name} · moved ${res.movedCategoriesCount} ${
+            res.movedCategoriesCount === 1 ? 'category' : 'categories'
+          } to ${res.fallbackGroupName}`,
+          'neutral'
+        );
+      } else {
+        onNotify(`Deleted group ${group.name}`, 'neutral');
+      }
+    } catch (err: unknown) {
+      onNotify(err instanceof Error ? err.message : 'Unable to delete group.', 'coral');
+    } finally {
+      setDeletingGroupId(null);
     }
   };
 
@@ -1230,6 +1255,7 @@ export function CategoriesGroupsSection({
                       <button
                         type="button"
                         onClick={() => {
+                          setConfirmDeleteGroupId(null);
                           setRenamingGroupId(group.id);
                           setGroupNameDraft(group.name);
                         }}
@@ -1238,6 +1264,52 @@ export function CategoriesGroupsSection({
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
+
+                      {confirmDeleteGroupId === group.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={deletingGroupId === group.id}
+                            onClick={() => void handleDeleteGroup(group)}
+                            aria-label={`Confirm delete ${group.name}`}
+                            className="min-h-[36px] px-2.5 rounded-xl bg-[#FF5A5F]/18 border border-[#FF5A5F]/45 text-[11px] font-semibold text-[#FF5A5F] hover:bg-[#FF5A5F]/28 disabled:opacity-50 cursor-pointer"
+                          >
+                            {deletingGroupId === group.id ? 'Deleting...' : 'Delete'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteGroupId(null)}
+                            aria-label={`Cancel delete ${group.name}`}
+                            className="min-w-[34px] min-h-[36px] rounded-xl flex items-center justify-center text-[#8E92A4] hover:text-[#EDE8DF] hover:bg-[#EDE8DF]/8 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={groups.length <= 1 || deletingGroupId === group.id}
+                          onClick={() => {
+                            if (members.length === 0) {
+                              void handleDeleteGroup(group);
+                            } else {
+                              setRenamingGroupId(null);
+                              setConfirmDeleteGroupId(group.id);
+                            }
+                          }}
+                          aria-label={`Delete ${group.name}`}
+                          title={
+                            groups.length <= 1
+                              ? 'Keep at least one group'
+                              : members.length > 0
+                                ? `Delete ${group.name} (categories will move to another group)`
+                                : `Delete ${group.name}`
+                          }
+                          className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#8E92A4] hover:text-[#FF5A5F] hover:bg-[#FF5A5F]/10 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
