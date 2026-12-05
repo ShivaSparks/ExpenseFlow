@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { useCountUp } from '../../hooks/useCountUp';
 import { formatINR } from '../../lib/format';
 import type { AppTheme } from '../../types/domain';
 import type { WeekStripDay } from '../../lib/calculations';
@@ -10,6 +11,32 @@ interface WeekStripCardProps {
   theme?: AppTheme;
 }
 
+function DayAmountLabel({
+  amountPaise,
+  isToday,
+  todayAccent,
+}: {
+  amountPaise: number;
+  isToday: boolean;
+  todayAccent: string;
+}) {
+  const animated = useCountUp(amountPaise, 380);
+  return (
+    <span
+      className={`font-mono-num text-[9px] sm:text-[11px] truncate max-w-full ${
+        isToday
+          ? 'font-semibold'
+          : amountPaise > 0
+            ? 'text-[#EDE8DF]'
+            : 'text-[#5B5F71]'
+      }`}
+      style={isToday ? { color: todayAccent } : undefined}
+    >
+      {amountPaise === 0 && animated === 0 ? '—' : formatINR(animated)}
+    </span>
+  );
+}
+
 export function WeekStripCard({
   days,
   title = 'This Week · Mon–Sun',
@@ -18,6 +45,7 @@ export function WeekStripCard({
   const isSpidey = theme === 'spiderman';
   const todayAccent = isSpidey ? '#EF4444' : '#C6FF3D';
   const weekTotalPaise = days.reduce((sum, d) => sum + d.amountPaise, 0);
+  const animatedWeekTotal = useCountUp(weekTotalPaise, 420);
   const maxDayPaise = Math.max(1, ...days.map((d) => d.amountPaise));
 
   return (
@@ -31,12 +59,12 @@ export function WeekStripCard({
         <span className="text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-[#EDE8DF]/90">
           {title}
         </span>
-        <h2 className="font-serif-display text-3xl sm:text-4xl text-[#EDE8DF] mt-1">
-          {formatINR(weekTotalPaise)}
+        <h2 className="font-serif-display text-3xl sm:text-4xl text-[#EDE8DF] mt-1 tabular-nums">
+          {formatINR(animatedWeekTotal)}
         </h2>
       </div>
 
-      {/* 7 Proportional Capsule Columns */}
+      {/* 7 Proportional Capsule Columns (stable weekday keys so bars morph smoothly across months) */}
       <div className="grid grid-cols-7 gap-1 sm:gap-3 items-end pt-2">
         {days.map((day, idx) => {
           const heightPct =
@@ -44,19 +72,12 @@ export function WeekStripCard({
           const isPeak = day.amountPaise > 0 && day.amountPaise === maxDayPaise;
 
           return (
-            <div key={day.date} className="flex flex-col items-center gap-2">
-              <span
-                className={`font-mono-num text-[9px] sm:text-[11px] truncate max-w-full ${
-                  day.isToday
-                    ? 'font-semibold'
-                    : day.amountPaise > 0
-                      ? 'text-[#EDE8DF]'
-                      : 'text-[#5B5F71]'
-                }`}
-                style={day.isToday ? { color: todayAccent } : undefined}
-              >
-                {day.amountPaise > 0 ? formatINR(day.amountPaise) : '—'}
-              </span>
+            <div key={idx} className="flex flex-col items-center gap-2">
+              <DayAmountLabel
+                amountPaise={day.amountPaise}
+                isToday={day.isToday}
+                todayAccent={todayAccent}
+              />
 
               <div
                 className={`w-full h-24 sm:h-32 rounded-xl sm:rounded-2xl p-0.5 sm:p-1 flex items-end justify-center border transition-colors ${
@@ -76,7 +97,7 @@ export function WeekStripCard({
                 <motion.div
                   initial={{ height: '0%' }}
                   animate={{ height: `${heightPct}%` }}
-                  transition={{ duration: 0.55, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.42, delay: idx * 0.025, ease: [0.22, 1, 0.36, 1] }}
                   className="w-full rounded-xl"
                   style={{
                     background: day.isToday

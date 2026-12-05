@@ -2,11 +2,16 @@ import { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import type { AppTheme, BudgetStatus } from '../../types/domain';
 
+export interface MonthSelectMeta {
+  /** Normalized flick velocity in [0 .. 1] */
+  velocity: number;
+}
+
 interface MonthWheelProps {
   months: string[]; // chronological YYYY-MM list (e.g. 2025-01 .. 2027-12)
   monthsWithData: Set<string>;
   selectedMonth: string;
-  onSelectMonth: (monthKey: string) => void;
+  onSelectMonth: (monthKey: string, meta?: MonthSelectMeta) => void;
   status: BudgetStatus;
   theme?: AppTheme;
   embedded?: boolean;
@@ -87,6 +92,8 @@ export function MonthWheel({
     movedPx: number;
     startX: number;
     startY: number;
+    lastMoveTs: number;
+    peakVelocity: number;
   }>({
     active: false,
     target: 'desktop',
@@ -97,6 +104,8 @@ export function MonthWheel({
     movedPx: 0,
     startX: 0,
     startY: 0,
+    lastMoveTs: 0,
+    peakVelocity: 0.45,
   });
   const suppressClickRef = useRef(false);
 
@@ -107,7 +116,7 @@ export function MonthWheel({
     const nextIdx = clamp(selectedIndex + delta, 0, months.length - 1);
     if (months[nextIdx] && months[nextIdx] !== selectedMonth) {
       if (haptic) triggerHaptic(16);
-      onSelectMonth(months[nextIdx]);
+      onSelectMonth(months[nextIdx], { velocity: 0.45 });
     }
   };
 
@@ -163,6 +172,8 @@ export function MonthWheel({
       movedPx: 0,
       startX: e.clientX,
       startY: e.clientY,
+      lastMoveTs: performance.now(),
+      peakVelocity: 0.4,
     };
     lastHapticIdxRef.current = selectedIndex;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -174,6 +185,10 @@ export function MonthWheel({
     const meta = dragMetaRef.current;
     if (!meta.active || meta.pointerId !== e.pointerId) return;
 
+    const now = performance.now();
+    const dtMs = Math.max(8, now - meta.lastMoveTs);
+    meta.lastMoveTs = now;
+
     const dist = Math.hypot(e.clientX - meta.startX, e.clientY - meta.startY);
     meta.movedPx = Math.max(meta.movedPx, dist);
 
@@ -183,7 +198,12 @@ export function MonthWheel({
     if (step < -180) step += 360;
     meta.lastAngle = angle;
     const gain = meta.target === 'mobile' ? 1.32 : 1;
-    meta.accumulatedDeg += step * gain;
+    const deltaStep = step * gain;
+    meta.accumulatedDeg += deltaStep;
+
+    const instDegPerMs = Math.abs(deltaStep) / dtMs;
+    const normalizedInst = clamp((instDegPerMs - 0.06) / 0.72, 0.25, 1);
+    meta.peakVelocity = Math.max(meta.peakVelocity * 0.88, normalizedInst);
 
     const stepAngle = meta.target === 'mobile' ? mobileStepAngleDeg : stepAngleDeg;
     const liveRaw =
@@ -228,7 +248,7 @@ export function MonthWheel({
         if (meta.target === 'mobile' || e.pointerType !== 'mouse') {
           triggerHaptic(18);
         }
-        onSelectMonth(targetMonth);
+        onSelectMonth(targetMonth, { velocity: clamp(meta.peakVelocity, 0.3, 1) });
       }
     }
 
@@ -416,7 +436,7 @@ export function MonthWheel({
                 type="button"
                 onClick={() => {
                   if (suppressClickRef.current) return;
-                  onSelectMonth(item.monthKey);
+                  onSelectMonth(item.monthKey, { velocity: 0.35 });
                 }}
                 aria-pressed={item.monthKey === selectedMonth}
                 aria-label={`Show ${item.meta.full}`}
@@ -582,7 +602,7 @@ export function MonthWheel({
                     if (suppressClickRef.current) return;
                     if (item.monthKey !== selectedMonth) {
                       triggerHaptic(16);
-                      onSelectMonth(item.monthKey);
+                      onSelectMonth(item.monthKey, { velocity: 0.35 });
                     }
                   }}
                   aria-pressed={item.monthKey === selectedMonth}

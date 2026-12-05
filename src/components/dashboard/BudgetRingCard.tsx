@@ -35,7 +35,15 @@ const STATUS_META: Record<
 };
 
 export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: BudgetRingCardProps) {
-  const animatedSpent = useCountUp(metrics.spentPaise);
+  const animatedSpent = useCountUp(metrics.spentPaise, 420);
+  const animatedBudget = useCountUp(metrics.monthlyBudgetPaise, 420);
+  const pct = Math.round(metrics.ringFill * 100);
+  const animatedPct = useCountUp(pct, 420);
+  const remainingPaise = metrics.monthlyBudgetPaise - metrics.spentPaise;
+  const animatedRemainingAbs = useCountUp(Math.abs(remainingPaise), 420);
+  const animatedDailyLimit = useCountUp(Math.max(0, metrics.dailyLimitPaise), 420);
+  const animatedLumpy = useCountUp(metrics.rawLumpySpentPaise, 420);
+
   const rawMeta = STATUS_META[metrics.status];
   const meta =
     theme === 'spiderman' && metrics.status === 'lime'
@@ -54,9 +62,7 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
   const circumference = 2 * Math.PI * radius;
   const clampedFill = Math.max(0, Math.min(1, metrics.ringFill));
   const strokeDashoffset = circumference * (1 - clampedFill);
-  const pct = Math.round(metrics.ringFill * 100);
 
-  const remainingPaise = metrics.monthlyBudgetPaise - metrics.spentPaise;
   const tickAngles = Array.from({ length: 36 }, (_, i) => i * 10);
 
   return (
@@ -108,8 +114,7 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
             strokeDasharray={circumference}
             initial={{ strokeDashoffset: circumference }}
             animate={{ strokeDashoffset }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-            style={{ filter: `drop-shadow(0 0 12px ${meta.color}66)` }}
+            transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
           />
         </svg>
 
@@ -118,7 +123,7 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
             className="font-mono-num text-3xl sm:text-4xl font-semibold tracking-tight"
             style={{ color: meta.color }}
           >
-            {pct}%
+            {animatedPct}%
           </span>
           <span className="text-[11px] uppercase tracking-[0.14em] text-[#8E92A4] mt-1">
             of budget
@@ -155,7 +160,7 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
           <p className="text-xs sm:text-sm text-[#8E92A4] mt-2">
             of{' '}
             <span className="font-mono-num text-[#EDE8DF]">
-              {formatINR(metrics.monthlyBudgetPaise)}
+              {formatINR(animatedBudget)}
             </span>{' '}
             monthly budget
           </p>
@@ -171,19 +176,19 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
               className="font-mono-num text-sm sm:text-base font-semibold mt-0.5"
               style={{ color: remainingPaise >= 0 ? '#EDE8DF' : '#FF5A5F' }}
             >
-              {formatINR(Math.abs(remainingPaise))}
+              {formatINR(animatedRemainingAbs)}
             </p>
           </div>
           <div>
             <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.06em] sm:tracking-[0.12em] text-[#8E92A4]">Daily Limit</p>
             <p className="font-mono-num text-sm sm:text-base font-semibold text-[#EDE8DF] mt-0.5">
-              {formatINR(Math.max(0, metrics.dailyLimitPaise))}
+              {formatINR(animatedDailyLimit)}
             </p>
           </div>
           <div>
             <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.06em] sm:tracking-[0.12em] text-[#8E92A4]">Rare Purchases</p>
             <p className="font-mono-num text-sm sm:text-base font-semibold text-[#A78BFA] mt-0.5">
-              {formatINR(metrics.rawLumpySpentPaise)}
+              {formatINR(animatedLumpy)}
             </p>
           </div>
         </div>

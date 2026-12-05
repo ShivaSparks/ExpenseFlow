@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Hand, ShieldAlert } from 'lucide-react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
   DEFAULT_BUDGET_CONFIG,
   DEFAULT_CATEGORIES,
@@ -96,6 +97,8 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
   const currentMonthKey = useMemo(() => getMonthKey(getTodayString()), []);
   const [previewMonth, setPreviewMonth] = useState<string>(currentMonthKey);
   const [monthDir, setMonthDir] = useState(1);
+  const [previewWaveVelocity, setPreviewWaveVelocity] = useState(0.45);
+  const isMobileViewport = useMediaQuery('(max-width: 1023px)');
   const [hasDialed, setHasDialed] = useState(false);
   const [excludeLumpy, setExcludeLumpy] = useState(true);
   const [previewBudgetConfig, setPreviewBudgetConfig] = useState<BudgetConfig>(() => ({
@@ -466,8 +469,9 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                 months={previewMonths}
                 monthsWithData={monthsWithData}
                 selectedMonth={previewMonth}
-                onSelectMonth={(nextMonth) => {
+                onSelectMonth={(nextMonth, meta) => {
                   setMonthDir(nextMonth.localeCompare(previewMonth) >= 0 ? 1 : -1);
+                  setPreviewWaveVelocity(meta?.velocity ?? 0.45);
                   setPreviewMonth(nextMonth);
                   setHasDialed(true);
                 }}
@@ -564,32 +568,48 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
             <div className="flex-1 min-w-0 px-0 sm:px-4 min-[1024px]:pl-2 min-[1024px]:pr-8 pt-2 sm:pt-5 pb-6 sm:pb-8">
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={previewMonth}
-                  className="origin-top min-[1024px]:origin-top-left"
-                  initial={{
-                    opacity: 0,
-                    scale: 0.93,
-                    y: -22,
-                    x: monthDir * 24,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    scale: 1,
-                    y: 0,
-                    x: 0,
-                  }}
-                  exit={{
-                    opacity: 0,
-                    scale: 0.96,
-                    y: 12,
-                    x: -monthDir * 16,
-                  }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 290,
-                    damping: 26,
-                    mass: 0.85,
-                  }}
+                  key={isMobileViewport ? 'mobile-preview' : previewMonth}
+                  className={isMobileViewport ? undefined : 'origin-top min-[1024px]:origin-top-left'}
+                  initial={
+                    isMobileViewport
+                      ? false
+                      : {
+                          opacity: 0,
+                          scale: 0.93,
+                          y: -22,
+                          x: monthDir * 24,
+                        }
+                  }
+                  animate={
+                    isMobileViewport
+                      ? { opacity: 1 }
+                      : {
+                          opacity: 1,
+                          scale: 1,
+                          y: 0,
+                          x: 0,
+                        }
+                  }
+                  exit={
+                    isMobileViewport
+                      ? undefined
+                      : {
+                          opacity: 0,
+                          scale: 0.96,
+                          y: 12,
+                          x: -monthDir * 16,
+                        }
+                  }
+                  transition={
+                    isMobileViewport
+                      ? { duration: 0 }
+                      : {
+                          type: 'spring',
+                          stiffness: 290,
+                          damping: 26,
+                          mass: 0.85,
+                        }
+                  }
                 >
                   <DashboardPage
                     profile={previewProfile}
@@ -601,6 +621,8 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                     excludeLumpy={excludeLumpy}
                     onToggleLumpy={() => setExcludeLumpy((v) => !v)}
                     theme="spiderman"
+                    mobileWaveEnabled={isMobileViewport}
+                    waveVelocity={previewWaveVelocity}
                     onSaveDuel={(nextDuel) =>
                       setPreviewBudgetConfig((prev) => ({
                         ...prev,

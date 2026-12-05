@@ -29,27 +29,9 @@ export function MonthTransitionEffect({
         <div
           key={pulseKey}
           aria-hidden="true"
-          className="fixed inset-0 z-30 pointer-events-none overflow-hidden"
+          className="hidden min-[1101px]:block fixed inset-0 z-30 pointer-events-none overflow-hidden"
         >
-          {/* Hairline expanding wheel-turn wave originating from the selected dial card */}
-          <motion.div
-            initial={{ scale: 0.25, opacity: 0.4 }}
-            animate={{ scale: 3.1, opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
-            className="hidden min-[1101px]:block absolute -left-24 top-12 w-72 h-72 rounded-full border"
-            style={{ borderColor: `${color}45` }}
-          />
-          <motion.div
-            initial={{ scale: 0.25, opacity: 0.4 }}
-            animate={{ scale: 2.9, opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.56, ease: [0.22, 1, 0.36, 1] }}
-            className="min-[1101px]:hidden absolute left-1/2 -translate-x-1/2 top-16 w-64 h-64 rounded-full border"
-            style={{ borderColor: `${color}45` }}
-          />
-
-          {/* Clean matte month badge stamp */}
+          {/* Desktop matte month badge stamp */}
           <motion.div
             initial={{ opacity: 0, y: -14, scale: 0.94 }}
             animate={{ opacity: [0, 1, 1, 0], y: [-14, 0, 0, -6], scale: [0.94, 1, 1, 0.97] }}

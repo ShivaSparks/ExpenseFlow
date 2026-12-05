@@ -69,6 +69,7 @@ vi.mock('../../lib/supabase', () => ({
 
 import { AuthScreen } from './AuthScreen';
 import { inspectLegacyIndexedDB, LocalMigrationPrompt } from './LocalMigrationPrompt';
+import { MonthTransitionEffect } from '../layout/MonthTransitionEffect';
 import { ProfileMenu } from '../layout/ProfileMenu';
 
 describe('Authentication Screen & Account Menu UI', () => {
@@ -132,6 +133,22 @@ describe('Authentication Screen & Account Menu UI', () => {
     expect(html).toContain('SK');
     expect(html.toLowerCase()).not.toContain('profile page');
     expect(html.toLowerCase()).not.toContain('superuser');
+  });
+
+  it('omits the old hollow ring wave in MonthTransitionEffect and leaves mobile overlays silent', () => {
+    const html = renderToStaticMarkup(
+      createElement(MonthTransitionEffect, {
+        pulseKey: 1,
+        selectedMonth: '2026-11',
+        status: 'lime',
+        theme: 'default',
+      })
+    );
+
+    expect(html).toContain('November 2026');
+    expect(html).toContain('hidden min-[1101px]:block');
+    expect(html).not.toContain('w-72 h-72 rounded-full border');
+    expect(html).not.toContain('w-64 h-64 rounded-full border');
   });
 });
 

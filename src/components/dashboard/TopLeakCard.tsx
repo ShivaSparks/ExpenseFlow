@@ -14,8 +14,9 @@ interface TopLeakCardProps {
 }
 
 export function TopLeakCard({ topLeak, mode, theme = 'default' }: TopLeakCardProps) {
-  const animatedAmount = useCountUp(topLeak?.amountPaise ?? 0);
+  const animatedAmount = useCountUp(topLeak?.amountPaise ?? 0, 420);
   const pct = topLeak ? Math.round(topLeak.share * 100) : 0;
+  const animatedPct = useCountUp(pct, 420);
   const accentColor = topLeak ? resolveDisplayColor(topLeak.color, theme) : '#8E92A4';
 
   return (
@@ -31,7 +32,7 @@ export function TopLeakCard({ topLeak, mode, theme = 'default' }: TopLeakCardPro
         </span>
         {topLeak && (
           <span className="font-mono-num text-xs font-semibold text-[#EDE8DF] rounded-full bg-[#EDE8DF]/8 px-2.5 py-0.5">
-            {pct}% share
+            {animatedPct}% share
           </span>
         )}
       </div>
@@ -81,7 +82,7 @@ export function TopLeakCard({ topLeak, mode, theme = 'default' }: TopLeakCardPro
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${Math.max(6, pct)}%` }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="h-full rounded-full"
               style={{ backgroundColor: accentColor }}
             />

@@ -16,7 +16,9 @@ const STATUS_COLOR = {
 } as const;
 
 export function PaceCard({ metrics, theme = 'default' }: PaceCardProps) {
-  const animatedProjected = useCountUp(metrics.projectedPaise);
+  const animatedProjected = useCountUp(metrics.projectedPaise, 420);
+  const animatedDeltaAbs = useCountUp(Math.abs(metrics.paceDeltaPaise), 420);
+  const animatedDailyAvg = useCountUp(metrics.dailyAvgPaise, 420);
   const color =
     theme === 'spiderman' && metrics.status === 'lime' ? '#EF4444' : STATUS_COLOR[metrics.status];
   const isUnder = metrics.paceDeltaPaise <= 0;
@@ -44,7 +46,7 @@ export function PaceCard({ metrics, theme = 'default' }: PaceCardProps) {
           ) : (
             <TrendingUp className="w-3.5 h-3.5" />
           )}
-          {formatINR(Math.abs(metrics.paceDeltaPaise))} {isUnder ? 'under' : 'over'}
+          {formatINR(animatedDeltaAbs)} {isUnder ? 'under' : 'over'}
         </span>
       </div>
 
@@ -55,7 +57,7 @@ export function PaceCard({ metrics, theme = 'default' }: PaceCardProps) {
         <p className="text-xs text-[#8E92A4] mt-1.5">
           projected by day {metrics.daysInMonth} at{' '}
           <span className="font-mono-num text-[#EDE8DF]">
-            {formatINR(metrics.dailyAvgPaise)}/day
+            {formatINR(animatedDailyAvg)}/day
           </span>
         </p>
       </div>

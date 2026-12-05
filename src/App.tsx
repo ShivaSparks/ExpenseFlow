@@ -9,7 +9,7 @@ import {
 import { Atmosphere } from './components/layout/Atmosphere';
 import { BottomNav } from './components/layout/BottomNav';
 import { MonthTransitionEffect } from './components/layout/MonthTransitionEffect';
-import { MonthWheel } from './components/layout/MonthWheel';
+import { MonthWheel, type MonthSelectMeta } from './components/layout/MonthWheel';
 import {
   PanicEasterEgg,
   applyFunnyTextOverride,
@@ -20,9 +20,12 @@ import { WebSlingTransition, type WebSlingShot } from './components/layout/WebSl
 import { QuickAddOverlay } from './components/quick-add/QuickAddOverlay';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ToastHost, type ToastMessage } from './components/ui/ToastHost';
+import { WaveStage } from './components/ui/WaveStage';
 import { fetchAppAvailability, purgeBrowserFinancialState } from './data/supabaseRepository';
 import { useExpenseData } from './hooks/useExpenseData';
 import { useKeyboardShortcuts, type AppPage } from './hooks/useKeyboardShortcuts';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { useMonthWave } from './hooks/useMonthWave';
 import { calculateMonthMetrics, resolveMonthBudget } from './lib/calculations';
 import { getMonthKey, getTodayString } from './lib/format';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
@@ -78,7 +81,14 @@ export function App() {
 
   const [wheelPulseKey, setWheelPulseKey] = useState(0);
   const [monthDir, setMonthDir] = useState(1);
+  const [waveVelocity, setWaveVelocity] = useState(0.45);
+  const isMobileViewport = useMediaQuery('(max-width: 1100px)');
   const transitionKindRef = useRef<'page' | 'month'>('month');
+  const secondaryWave = useMonthWave({
+    targetMonth: selectedMonth,
+    velocity: waveVelocity,
+    enabled: isMobileViewport && page !== 'dashboard',
+  });
   const [panicStage, setPanicStage] = useState<PanicStage>('idle');
   const [panicRevealCount, setPanicRevealCount] = useState(0);
   const panicTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -254,10 +264,11 @@ export function App() {
   }, [availableMonths, selectedMonth, currentMonthKey]);
 
   const handleSelectMonth = useCallback(
-    (nextMonth: string) => {
+    (nextMonth: string, meta?: MonthSelectMeta) => {
       if (nextMonth === selectedMonth) return;
       transitionKindRef.current = 'month';
       setMonthDir(nextMonth.localeCompare(selectedMonth) >= 0 ? 1 : -1);
+      setWaveVelocity(meta?.velocity ?? 0.45);
       setSelectedMonth(nextMonth);
       setWheelPulseKey((k) => k + 1);
     },
@@ -512,46 +523,52 @@ export function App() {
             ) : (
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={`${page}-${selectedMonth}`}
-                  className="origin-top min-[1101px]:origin-top-left"
+                  key={isMobileViewport ? page : `${page}-${selectedMonth}`}
+                  className={isMobileViewport ? undefined : 'origin-top min-[1101px]:origin-top-left'}
                   initial={
-                    transitionKindRef.current === 'month'
-                      ? {
+                    isMobileViewport && transitionKindRef.current === 'month'
+                      ? false
+                      : transitionKindRef.current === 'month'
+                        ? {
                           opacity: 0,
                           scale: 0.93,
                           y: -24,
                           x: monthDir * 26,
                         }
-                      : theme === 'spiderman'
-                        ? {
+                        : theme === 'spiderman'
+                          ? {
                             opacity: 0.15,
                             x: swingPull.x,
                             y: swingPull.y,
                             rotate: swingPull.rot,
                             scale: 0.96,
                           }
-                        : { opacity: 0, y: 10 }
+                          : { opacity: 0, y: 10 }
                   }
                   animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
                   exit={
-                    transitionKindRef.current === 'month'
-                      ? {
+                    isMobileViewport && transitionKindRef.current === 'month'
+                      ? undefined
+                      : transitionKindRef.current === 'month'
+                        ? {
                           opacity: 0,
                           scale: 0.96,
                           y: 12,
                           x: -monthDir * 16,
                           transition: { duration: 0.14 },
                         }
-                      : theme === 'spiderman'
-                        ? { opacity: 0, scale: 0.97, transition: { duration: 0.12 } }
-                        : { opacity: 0, y: -8 }
+                        : theme === 'spiderman'
+                          ? { opacity: 0, scale: 0.97, transition: { duration: 0.12 } }
+                          : { opacity: 0, y: -8 }
                   }
                   transition={
-                    transitionKindRef.current === 'month'
-                      ? { type: 'spring', stiffness: 280, damping: 26, mass: 0.85 }
-                      : theme === 'spiderman'
-                        ? { type: 'spring', stiffness: 220, damping: 24, mass: 0.9 }
-                        : { duration: 0.2, ease: 'easeOut' }
+                    isMobileViewport && transitionKindRef.current === 'month'
+                      ? { duration: 0 }
+                      : transitionKindRef.current === 'month'
+                        ? { type: 'spring', stiffness: 280, damping: 26, mass: 0.85 }
+                        : theme === 'spiderman'
+                          ? { type: 'spring', stiffness: 220, damping: 24, mass: 0.9 }
+                          : { duration: 0.2, ease: 'easeOut' }
                   }
                 >
                   <Suspense
@@ -574,35 +591,55 @@ export function App() {
                         onToggleLumpy={() => setExcludeLumpy((v) => !v)}
                         dramaticMode={panicStage !== 'idle'}
                         theme={theme}
+                        mobileWaveEnabled={isMobileViewport}
+                        waveVelocity={waveVelocity}
                       />
                     )}
                     {page === 'analytics' && (
-                      <AnalyticsPage
-                        entries={store.entries}
-                        categories={effectiveCategories}
-                        groups={store.groups}
-                        selectedMonth={selectedMonth}
-                        excludeLumpy={excludeLumpy}
-                        onToggleLumpy={() => setExcludeLumpy((v) => !v)}
-                        theme={theme}
-                      />
+                      <WaveStage
+                        pulse={secondaryWave.stagePulses.budgetRing}
+                        leanDir={secondaryWave.leanDir}
+                        strength={secondaryWave.strength}
+                        reducedMotion={secondaryWave.reducedMotion}
+                      >
+                        <AnalyticsPage
+                          entries={store.entries}
+                          categories={effectiveCategories}
+                          groups={store.groups}
+                          selectedMonth={
+                            isMobileViewport ? secondaryWave.stageMonths.budgetRing : selectedMonth
+                          }
+                          excludeLumpy={excludeLumpy}
+                          onToggleLumpy={() => setExcludeLumpy((v) => !v)}
+                          theme={theme}
+                        />
+                      </WaveStage>
                     )}
                     {page === 'manage' && (
-                      <ManagePage
-                        activeTab={manageTab}
-                        onChangeTab={setManageTab}
-                        entries={store.entries}
-                        categories={effectiveCategories}
-                        groups={store.groups}
-                        budgetConfig={store.budgetConfig}
-                        profile={store.profile}
-                        selectedMonth={selectedMonth}
-                        theme={theme}
-                        onSelectTheme={setTheme}
-                        searchInputRef={searchInputRef}
-                        onOpenQuickAdd={() => setQuickAddOpen(true)}
-                        onNotify={notify}
-                      />
+                      <WaveStage
+                        pulse={secondaryWave.stagePulses.budgetRing}
+                        leanDir={secondaryWave.leanDir}
+                        strength={secondaryWave.strength}
+                        reducedMotion={secondaryWave.reducedMotion}
+                      >
+                        <ManagePage
+                          activeTab={manageTab}
+                          onChangeTab={setManageTab}
+                          entries={store.entries}
+                          categories={effectiveCategories}
+                          groups={store.groups}
+                          budgetConfig={store.budgetConfig}
+                          profile={store.profile}
+                          selectedMonth={
+                            isMobileViewport ? secondaryWave.stageMonths.budgetRing : selectedMonth
+                          }
+                          theme={theme}
+                          onSelectTheme={setTheme}
+                          searchInputRef={searchInputRef}
+                          onOpenQuickAdd={() => setQuickAddOpen(true)}
+                          onNotify={notify}
+                        />
+                      </WaveStage>
                     )}
                   </Suspense>
                 </motion.div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Pencil, Swords, X } from 'lucide-react';
+import { useCountUp } from '../../hooks/useCountUp';
 import type { DuelSummary } from '../../lib/calculations';
 import { formatINR } from '../../lib/format';
 import { CategoryIcon } from '../../lib/icons';
@@ -30,6 +31,9 @@ export function ZomatoVsJavaCard({
 }: ZomatoVsJavaCardProps) {
   const leftColor = resolveDisplayColor(duel.leftColor, theme);
   const rightColor = resolveDisplayColor(duel.rightColor, theme);
+  const animatedTotal = useCountUp(duel.totalPaise, 420);
+  const animatedLeft = useCountUp(duel.leftPaise, 420);
+  const animatedRight = useCountUp(duel.rightPaise, 420);
   const [editing, setEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState(duelConfig.title);
   const [typeDraft, setTypeDraft] = useState<'categories' | 'groups'>(duelConfig.targetType);
@@ -113,7 +117,7 @@ export function ZomatoVsJavaCard({
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="font-mono-num text-xs text-[#8E92A4]">
-            {formatINR(duel.totalPaise)} total
+            {formatINR(animatedTotal)} total
           </span>
           <button
             type="button"
@@ -241,7 +245,7 @@ export function ZomatoVsJavaCard({
                 <span className="truncate">{duel.leftName}</span>
               </div>
               <p className="font-serif-display text-3xl text-[#EDE8DF] tabular-nums">
-                {formatINR(duel.leftPaise)}
+                {formatINR(animatedLeft)}
               </p>
               <p className="font-mono-num text-[11px] text-[#8E92A4]">
                 {duel.leftCount} {duel.leftCount === 1 ? 'entry' : 'entries'}
@@ -264,7 +268,7 @@ export function ZomatoVsJavaCard({
                 <span className="truncate">{duel.rightName}</span>
               </div>
               <p className="font-serif-display text-3xl text-[#EDE8DF] tabular-nums">
-                {formatINR(duel.rightPaise)}
+                {formatINR(animatedRight)}
               </p>
               <p className="font-mono-num text-[11px] text-[#8E92A4]">
                 {duel.rightCount} {duel.rightCount === 1 ? 'entry' : 'entries'}
@@ -278,14 +282,14 @@ export function ZomatoVsJavaCard({
               <motion.div
                 initial={{ width: '50%' }}
                 animate={{ width: `${leftPct}%` }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className="h-full"
                 style={{ backgroundColor: leftColor }}
               />
               <motion.div
                 initial={{ width: '50%' }}
                 animate={{ width: `${rightPct}%` }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className="h-full"
                 style={{ backgroundColor: rightColor }}
               />
