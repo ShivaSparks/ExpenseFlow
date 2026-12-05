@@ -161,7 +161,7 @@ export function AnalyticsPage({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-nowrap sm:flex-wrap items-center justify-between min-[900px]:justify-end gap-1.5 sm:gap-2.5">
             <SegmentedControl
               layoutId="analytics-breakdown-mode"
               size="sm"

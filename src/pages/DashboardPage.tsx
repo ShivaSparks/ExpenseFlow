@@ -246,7 +246,7 @@ export function DashboardPage({
           leanDir={wave.leanDir}
           strength={wave.strength}
           reducedMotion={wave.reducedMotion}
-          className="flex flex-wrap items-center gap-2.5 shrink-0"
+          className="flex flex-nowrap sm:flex-wrap items-center justify-between min-[900px]:justify-end gap-1.5 sm:gap-2.5 shrink-0"
         >
           <SegmentedControl
             layoutId="dashboard-breakdown-mode"
