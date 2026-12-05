@@ -279,6 +279,35 @@ function VisualIconGrid({
   );
 }
 
+interface OutlineMorphBox {
+  cardW: number;
+  cardH: number;
+  btnLeft: number;
+  btnTop: number;
+  btnW: number;
+  btnH: number;
+}
+
+function measureOutlineMorphBox(
+  cardEl: HTMLDivElement | null,
+  btnEl: HTMLButtonElement | null
+): OutlineMorphBox | null {
+  if (!cardEl || !btnEl) return null;
+  const cRect = cardEl.getBoundingClientRect();
+  const bRect = btnEl.getBoundingClientRect();
+  if (cRect.width <= 0 || cRect.height <= 0 || bRect.width <= 0 || bRect.height <= 0) {
+    return null;
+  }
+  return {
+    cardW: cRect.width,
+    cardH: cRect.height,
+    btnLeft: bRect.left - cRect.left,
+    btnTop: bRect.top - cRect.top,
+    btnW: bRect.width,
+    btnH: bRect.height,
+  };
+}
+
 export function CategoriesGroupsSection({
   categories,
   groups,
@@ -323,13 +352,14 @@ export function CategoriesGroupsSection({
   const guideTimerRef = useRef<number | null>(null);
   const guideScrollTimerRef = useRef<number | null>(null);
   const tourTimersRef = useRef<number[]>([]);
-  const lastHighlightKeyRef = useRef(0);
+  const completedHighlightKeyRef = useRef(0);
   const guideSeqRef = useRef(0);
   const dropTargetRef = useRef<DropTarget | null>(null);
   const cleanupDragRef = useRef<(() => void) | null>(null);
 
   const [guide, setGuide] = useState<GuideArrowState | null>(null);
   const [guideTouched, setGuideTouched] = useState(false);
+  const [outlineBox, setOutlineBox] = useState<OutlineMorphBox | null>(null);
   const [tourPhase, setTourPhase] = useState<
     | 'idle'
     | 'cat-outline'
@@ -347,6 +377,7 @@ export function CategoriesGroupsSection({
 
   const cancelTour = () => {
     clearTourTimers();
+    setOutlineBox(null);
     setTourPhase('idle');
   };
 
@@ -360,42 +391,66 @@ export function CategoriesGroupsSection({
   }, []);
 
   useEffect(() => {
-    if (!highlightRequestKey || highlightRequestKey === lastHighlightKeyRef.current) return;
-    lastHighlightKeyRef.current = highlightRequestKey;
+    if (!highlightRequestKey || highlightRequestKey === completedHighlightKeyRef.current) return;
 
     clearTourTimers();
     setGuide(null);
     setGuideTouched(false);
-    setTourPhase('cat-outline');
-    addCategoryCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
     const schedule = (fn: () => void, ms: number) => {
       const id = window.setTimeout(fn, ms);
       tourTimersRef.current.push(id);
     };
 
-    // Stage 1: Category card outline shrinks into "What's this?" -> auto-triggers category guide
-    schedule(() => setTourPhase('cat-shrink'), 650);
+    // Wait 1 frame so card & button bounds are painted before measuring box-to-pill morph
     schedule(() => {
+      addCategoryCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const catBox = measureOutlineMorphBox(addCategoryCardRef.current, catHelpBtnRef.current);
+      if (catBox) setOutlineBox(catBox);
+      setTourPhase('cat-outline');
+    }, 30);
+
+    // Resize big Add Category outline smoothly straight into the "What's this?" button
+    schedule(() => {
+      completedHighlightKeyRef.current = highlightRequestKey;
+      const freshCatBox = measureOutlineMorphBox(addCategoryCardRef.current, catHelpBtnRef.current);
+      if (freshCatBox) setOutlineBox(freshCatBox);
+      setTourPhase('cat-shrink');
+    }, 680);
+
+    // Auto-click "What's this?" for Category and run category spotlight guide
+    schedule(() => {
+      setOutlineBox(null);
       setTourPhase('cat-active');
       triggerGuide('category', 2700);
-    }, 960);
+    }, 1080);
 
-    // Stage 2: Group card highlights -> shrinks into "What's this?" -> auto-triggers group guide
+    // Stage 2: Highlight Add Group -> resize/shrink into Group's "What's this?" -> auto-trigger group guide
     schedule(() => {
       setGuide(null);
       setGuideTouched(false);
-      setTourPhase('group-outline');
       addGroupCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 3850);
-    schedule(() => setTourPhase('group-shrink'), 4500);
+      const grpBox = measureOutlineMorphBox(addGroupCardRef.current, groupHelpBtnRef.current);
+      if (grpBox) setOutlineBox(grpBox);
+      setTourPhase('group-outline');
+    }, 3950);
+
     schedule(() => {
+      const freshGrpBox = measureOutlineMorphBox(addGroupCardRef.current, groupHelpBtnRef.current);
+      if (freshGrpBox) setOutlineBox(freshGrpBox);
+      setTourPhase('group-shrink');
+    }, 4600);
+
+    schedule(() => {
+      setOutlineBox(null);
       setTourPhase('group-active');
       triggerGuide('group', 2700);
-    }, 4810);
+    }, 5000);
 
-    // Done
-    schedule(() => setTourPhase('idle'), 7650);
+    schedule(() => {
+      setOutlineBox(null);
+      setTourPhase('idle');
+    }, 7850);
 
     return () => {
       clearTourTimers();
@@ -816,25 +871,6 @@ export function CategoriesGroupsSection({
           ref={addCategoryCardRef}
           className="relative p-5 space-y-4 overflow-visible"
         >
-          {(tourPhase === 'cat-outline' || tourPhase === 'cat-shrink') && (
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={
-                tourPhase === 'cat-shrink'
-                  ? { opacity: 0, scale: 0.06 }
-                  : { opacity: 1, scale: 1 }
-              }
-              transition={
-                tourPhase === 'cat-shrink'
-                  ? { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
-                  : { duration: 0.22, ease: 'easeOut' }
-              }
-              style={{ transformOrigin: 'calc(100% - 46px) 28px' }}
-              className="pointer-events-none absolute inset-0 z-20 rounded-3xl border-2 border-[var(--accent)]"
-            />
-          )}
-
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans text-xl font-semibold tracking-tight text-[#EDE8DF]">
               Add Category
@@ -952,31 +988,51 @@ export function CategoriesGroupsSection({
               </div>
             )}
           </form>
+
+          {(tourPhase === 'cat-outline' || tourPhase === 'cat-shrink') && outlineBox && (
+            <motion.div
+              aria-hidden="true"
+              initial={{
+                left: 0,
+                top: 0,
+                width: outlineBox.cardW,
+                height: outlineBox.cardH,
+                borderRadius: 24,
+                opacity: 0,
+              }}
+              animate={
+                tourPhase === 'cat-shrink'
+                  ? {
+                      left: outlineBox.btnLeft,
+                      top: outlineBox.btnTop,
+                      width: outlineBox.btnW,
+                      height: outlineBox.btnH,
+                      borderRadius: 999,
+                      opacity: 1,
+                    }
+                  : {
+                      left: 0,
+                      top: 0,
+                      width: outlineBox.cardW,
+                      height: outlineBox.cardH,
+                      borderRadius: 24,
+                      opacity: 1,
+                    }
+              }
+              transition={
+                tourPhase === 'cat-shrink'
+                  ? { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
+                  : { duration: 0.2, ease: 'easeOut' }
+              }
+              className="pointer-events-none absolute !m-0 z-20 border-2 border-[var(--accent)] box-border"
+            />
+          )}
         </GlassCard>
 
         <GlassCard
           ref={addGroupCardRef}
           className="relative p-5 space-y-4 overflow-visible"
         >
-          {(tourPhase === 'group-outline' || tourPhase === 'group-shrink') && (
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={
-                tourPhase === 'group-shrink'
-                  ? { opacity: 0, scale: 0.06 }
-                  : { opacity: 1, scale: 1 }
-              }
-              transition={
-                tourPhase === 'group-shrink'
-                  ? { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
-                  : { duration: 0.22, ease: 'easeOut' }
-              }
-              style={{ transformOrigin: 'calc(100% - 46px) 28px' }}
-              className="pointer-events-none absolute inset-0 z-20 rounded-3xl border-2 border-[#A78BFA]"
-            />
-          )}
-
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans text-xl font-semibold tracking-tight text-[#EDE8DF]">
               Add Group
@@ -1040,6 +1096,45 @@ export function CategoriesGroupsSection({
               </button>
             </div>
           </form>
+
+          {(tourPhase === 'group-outline' || tourPhase === 'group-shrink') && outlineBox && (
+            <motion.div
+              aria-hidden="true"
+              initial={{
+                left: 0,
+                top: 0,
+                width: outlineBox.cardW,
+                height: outlineBox.cardH,
+                borderRadius: 24,
+                opacity: 0,
+              }}
+              animate={
+                tourPhase === 'group-shrink'
+                  ? {
+                      left: outlineBox.btnLeft,
+                      top: outlineBox.btnTop,
+                      width: outlineBox.btnW,
+                      height: outlineBox.btnH,
+                      borderRadius: 999,
+                      opacity: 1,
+                    }
+                  : {
+                      left: 0,
+                      top: 0,
+                      width: outlineBox.cardW,
+                      height: outlineBox.cardH,
+                      borderRadius: 24,
+                      opacity: 1,
+                    }
+              }
+              transition={
+                tourPhase === 'group-shrink'
+                  ? { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
+                  : { duration: 0.2, ease: 'easeOut' }
+              }
+              className="pointer-events-none absolute !m-0 z-20 border-2 border-[#A78BFA] box-border"
+            />
+          )}
         </GlassCard>
       </div>
 
