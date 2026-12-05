@@ -27,14 +27,30 @@ interface UseExpenseDataOptions {
 export function useExpenseData(options: UseExpenseDataOptions = {}): ExpenseStoreSnapshot {
   const { userId = null, selectedMonth } = options;
 
-  // Compute an economical rolling date window (~selectedMonth + previous month + last 365 days)
+  // Keep a wide, sticky fetch window covering the full wheel range so switching months
+  // never triggers a loading skeleton flash or re-fetches all 5 tables.
   const todayStr = getTodayString();
   const baseMonth = selectedMonth ?? todayStr.slice(0, 7);
-  const prevMonthBounds = getMonthBounds(getPreviousMonthKey(baseMonth));
-  const curMonthBounds = getMonthBounds(baseMonth);
+  const prevMonthStart = getMonthBounds(getPreviousMonthKey(baseMonth)).start;
+  const curMonthEnd = getMonthBounds(baseMonth).end;
   const rollingStart = addDays(todayStr, -365);
-  const rangeStart = prevMonthBounds.start < rollingStart ? prevMonthBounds.start : rollingStart;
-  const rangeEnd = curMonthBounds.end > todayStr ? curMonthBounds.end : todayStr;
+
+  const defaultStart = '2024-01-01' < rollingStart ? '2024-01-01' : rollingStart;
+  const defaultEnd = '2028-12-31' > todayStr ? '2028-12-31' : todayStr;
+
+  const [cloudBounds, setCloudBounds] = useState<{ start: string; end: string }>({
+    start: defaultStart,
+    end: defaultEnd,
+  });
+
+  useEffect(() => {
+    setCloudBounds((prev) => {
+      const nextStart = prevMonthStart < prev.start ? prevMonthStart : prev.start;
+      const nextEnd = curMonthEnd > prev.end ? curMonthEnd : prev.end;
+      if (nextStart === prev.start && nextEnd === prev.end) return prev;
+      return { start: nextStart, end: nextEnd };
+    });
+  }, [prevMonthStart, curMonthEnd]);
 
   // --- Local Dexie mode (used only when Supabase client is not configured) ---
   const [localReady, setLocalReady] = useState(false);
@@ -98,7 +114,7 @@ export function useExpenseData(options: UseExpenseDataOptions = {}): ExpenseStor
     const targetUserId = userId;
     try {
       const [entries, categories, groups, budgetConfig, profile] = await Promise.all([
-        supabaseExpenseRepository.listEntriesInRange(rangeStart, rangeEnd),
+        supabaseExpenseRepository.listEntriesInRange(cloudBounds.start, cloudBounds.end),
         supabaseExpenseRepository.listCategories(true),
         supabaseExpenseRepository.listGroups(),
         supabaseExpenseRepository.getBudgetConfig(),
@@ -109,16 +125,16 @@ export function useExpenseData(options: UseExpenseDataOptions = {}): ExpenseStor
     } catch (err: unknown) {
       setCloudError(err instanceof Error ? err.message : 'Failed to load account data.');
     }
-  }, [userId, rangeStart, rangeEnd]);
+  }, [userId, cloudBounds.start, cloudBounds.end]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
-    setCloudData(null);
+    setCloudData((prev) => (prev && prev.userId === userId ? prev : null));
     void loadCloud();
     return subscribeDataChanged(() => {
       void loadCloud();
     });
-  }, [loadCloud]);
+  }, [loadCloud, userId]);
 
   if (isSupabaseConfigured) {
     if (!userId) {

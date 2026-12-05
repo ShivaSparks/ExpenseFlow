@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Flame } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useCountUp } from '../../hooks/useCountUp';
@@ -13,7 +14,7 @@ interface TopLeakCardProps {
   theme?: AppTheme;
 }
 
-export function TopLeakCard({ topLeak, mode, theme = 'default' }: TopLeakCardProps) {
+export const TopLeakCard = memo(function TopLeakCard({ topLeak, mode, theme = 'default' }: TopLeakCardProps) {
   const animatedAmount = useCountUp(topLeak?.amountPaise ?? 0, 420);
   const pct = topLeak ? Math.round(topLeak.share * 100) : 0;
   const animatedPct = useCountUp(pct, 420);
@@ -91,4 +92,4 @@ export function TopLeakCard({ topLeak, mode, theme = 'default' }: TopLeakCardPro
       )}
     </GlassCard>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Pencil, Swords, X } from 'lucide-react';
 import { useCountUp } from '../../hooks/useCountUp';
@@ -20,7 +20,7 @@ interface ZomatoVsJavaCardProps {
   onSaveConfig: (config: DuelConfig) => void;
 }
 
-export function ZomatoVsJavaCard({
+export const ZomatoVsJavaCard = memo(function ZomatoVsJavaCard({
   duel,
   duelConfig,
   monthLabel,
@@ -300,4 +300,4 @@ export function ZomatoVsJavaCard({
       )}
     </GlassCard>
   );
-}
+});

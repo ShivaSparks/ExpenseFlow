@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'motion/react';
 import { useCountUp } from '../../hooks/useCountUp';
 import { formatINR, formatMonthTitle } from '../../lib/format';
@@ -34,7 +35,7 @@ const STATUS_META: Record<
   },
 };
 
-export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: BudgetRingCardProps) {
+export const BudgetRingCard = memo(function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: BudgetRingCardProps) {
   const animatedSpent = useCountUp(metrics.spentPaise, 420);
   const animatedBudget = useCountUp(metrics.monthlyBudgetPaise, 420);
   const pct = Math.round(metrics.ringFill * 100);
@@ -205,4 +206,4 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
       </div>
     </GlassCard>
   );
-}
+});

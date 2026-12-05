@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { useCountUp } from '../../hooks/useCountUp';
 import { formatINR } from '../../lib/format';
@@ -15,7 +16,7 @@ const STATUS_COLOR = {
   coral: '#FF5A5F',
 } as const;
 
-export function PaceCard({ metrics, theme = 'default' }: PaceCardProps) {
+export const PaceCard = memo(function PaceCard({ metrics, theme = 'default' }: PaceCardProps) {
   const animatedProjected = useCountUp(metrics.projectedPaise, 420);
   const animatedDeltaAbs = useCountUp(Math.abs(metrics.paceDeltaPaise), 420);
   const animatedDailyAvg = useCountUp(metrics.dailyAvgPaise, 420);
@@ -63,4 +64,4 @@ export function PaceCard({ metrics, theme = 'default' }: PaceCardProps) {
       </div>
     </GlassCard>
   );
-}
+});

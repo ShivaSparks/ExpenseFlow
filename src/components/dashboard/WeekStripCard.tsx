@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'motion/react';
 import { useCountUp } from '../../hooks/useCountUp';
 import { formatINR } from '../../lib/format';
@@ -37,7 +38,7 @@ function DayAmountLabel({
   );
 }
 
-export function WeekStripCard({
+export const WeekStripCard = memo(function WeekStripCard({
   days,
   title = 'This Week · Mon–Sun',
   theme = 'default',
@@ -97,7 +98,7 @@ export function WeekStripCard({
                 <motion.div
                   initial={{ height: '0%' }}
                   animate={{ height: `${heightPct}%` }}
-                  transition={{ duration: 0.42, delay: idx * 0.025, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
                   className="w-full rounded-xl"
                   style={{
                     background: day.isToday
@@ -127,4 +128,4 @@ export function WeekStripCard({
       </div>
     </GlassCard>
   );
-}
+});

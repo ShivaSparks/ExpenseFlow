@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { BudgetRingCard } from '../components/dashboard/BudgetRingCard';
 import { PaceCard } from '../components/dashboard/PaceCard';
 import { TopLeakCard } from '../components/dashboard/TopLeakCard';
@@ -87,27 +87,45 @@ export function DashboardPage({
   const todayStr = getTodayString(now);
   const currentMonthKey = getMonthKey(todayStr);
 
-  // Compute snapshot data per active month currently visible across wave stages
-  const snapshots = useMemo(() => {
-    const uniqueMonths = new Set(Object.values(wave.stageMonths));
-    const map: Record<
-      string,
-      {
-        metrics: ReturnType<typeof calculateMonthMetrics>;
-        topLeak: ReturnType<typeof calculateTopLeak>;
-        duelConfig: DuelConfig;
-        duel: ReturnType<typeof calculateDuelSummary>;
-        weekDays: ReturnType<typeof calculateWeekStrip>;
-        statusSentence: string;
-        isCurrentMonth: boolean;
-      }
-    > = {};
+  // Index entries by YYYY-MM once when entries change so stage switches do zero array scans
+  const entriesByMonth = useMemo(() => {
+    const map = new Map<string, Entry[]>();
+    for (const e of entries) {
+      const mk = getMonthKey(e.date);
+      const list = map.get(mk);
+      if (list) list.push(e);
+      else map.set(mk, [e]);
+    }
+    return map;
+  }, [entries]);
 
-    for (const mk of uniqueMonths) {
-      const monthEntries = entries.filter((e) => getMonthKey(e.date) === mk);
+  // Memoize per-month snapshots across wave stages so stage transitions reuse exact object refs
+  const snapshotCache = useMemo(
+    () =>
+      new Map<
+        string,
+        {
+          metrics: ReturnType<typeof calculateMonthMetrics>;
+          topLeak: ReturnType<typeof calculateTopLeak>;
+          duelConfig: DuelConfig;
+          duel: ReturnType<typeof calculateDuelSummary>;
+          weekDays: ReturnType<typeof calculateWeekStrip>;
+          statusSentence: string;
+          isCurrentMonth: boolean;
+        }
+      >(),
+    [entriesByMonth, categories, groups, budgetConfig, excludeLumpy, mode, currentMonthKey, todayStr]
+  );
+
+  const getSnapshot = useCallback(
+    (mk: string) => {
+      const cached = snapshotCache.get(mk);
+      if (cached) return cached;
+
+      const monthEntries = entriesByMonth.get(mk) ?? [];
       const resolvedBudget = resolveMonthBudget(budgetConfig, mk);
       const metrics = calculateMonthMetrics({
-        entries,
+        entries: monthEntries,
         categories,
         monthKey: mk,
         monthlyBudgetPaise: resolvedBudget.monthlyBudgetPaise,
@@ -122,7 +140,7 @@ export function DashboardPage({
       const weekDays = calculateWeekStrip(monthEntries, weekRefDate);
       const statusSentence = buildDashboardStatusSentence(metrics, topLeak);
 
-      map[mk] = {
+      const snap = {
         metrics,
         topLeak,
         duelConfig,
@@ -131,20 +149,37 @@ export function DashboardPage({
         statusSentence,
         isCurrentMonth: isCurrent,
       };
-    }
-
-    return map;
-  }, [wave.stageMonths, entries, categories, groups, budgetConfig, excludeLumpy, mode, currentMonthKey, todayStr]);
+      snapshotCache.set(mk, snap);
+      return snap;
+    },
+    [snapshotCache, entriesByMonth, budgetConfig, categories, groups, excludeLumpy, mode, currentMonthKey, todayStr]
+  );
 
   const greetingMonth = wave.stageMonths.greeting;
-  const greetingSnap = snapshots[greetingMonth];
-  const budgetSnap = snapshots[wave.stageMonths.budgetRing];
-  const paceSnap = snapshots[wave.stageMonths.paceCard];
-  const topLeakSnap = snapshots[wave.stageMonths.topLeakCard];
+  const greetingSnap = getSnapshot(greetingMonth);
+  const budgetSnap = getSnapshot(wave.stageMonths.budgetRing);
+  const paceSnap = getSnapshot(wave.stageMonths.paceCard);
+  const topLeakSnap = getSnapshot(wave.stageMonths.topLeakCard);
   const duelMonth = wave.stageMonths.duelCard;
-  const duelSnap = snapshots[duelMonth];
+  const duelSnap = getSnapshot(duelMonth);
   const weekMonth = wave.stageMonths.weekCard;
-  const weekSnap = snapshots[weekMonth];
+  const weekSnap = getSnapshot(weekMonth);
+
+  const handleSaveDuelConfig = useCallback(
+    (nextDuel: DuelConfig) => {
+      if (onSaveDuel) {
+        onSaveDuel(nextDuel);
+        return;
+      }
+      void expenseRepository.updateBudgetConfig({
+        duelsByMonth: {
+          ...(budgetConfig.duelsByMonth ?? {}),
+          [duelMonth]: nextDuel,
+        },
+      });
+    },
+    [onSaveDuel, budgetConfig.duelsByMonth, duelMonth]
+  );
 
   const normalDayText = `Day ${greetingSnap.metrics.daysElapsed} of ${greetingSnap.metrics.daysInMonth}`;
   const normalMonthText = formatMonthTitle(greetingMonth);
@@ -290,18 +325,7 @@ export function DashboardPage({
               categories={categories}
               groups={groups}
               theme={theme}
-              onSaveConfig={(nextDuel) => {
-                if (onSaveDuel) {
-                  onSaveDuel(nextDuel);
-                  return;
-                }
-                void expenseRepository.updateBudgetConfig({
-                  duelsByMonth: {
-                    ...(budgetConfig.duelsByMonth ?? {}),
-                    [duelMonth]: nextDuel,
-                  },
-                });
-              }}
+              onSaveConfig={handleSaveDuelConfig}
             />
           </WaveStage>
         </div>
