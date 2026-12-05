@@ -7,12 +7,12 @@
 }
 
 :root {
-  --bg-canvas: #0B0B10;
-  --bg-elevated: #12121A;
-  --surface-glass: rgba(20, 20, 29, 0.72);
-  --surface-glass-hover: rgba(26, 26, 38, 0.84);
-  --border-hairline: rgba(237, 232, 223, 0.08);
-  --border-strong: rgba(237, 232, 223, 0.16);
+  --bg-canvas: #090B12;
+  --bg-elevated: #111420;
+  --surface-glass: #111420;
+  --surface-glass-hover: #171B2B;
+  --border-hairline: rgba(237, 232, 223, 0.10);
+  --border-strong: rgba(237, 232, 223, 0.18);
   --text-primary: #EDE8DF;
   --text-secondary: #8E92A4;
   --text-muted: #5B5F71;
@@ -22,24 +22,24 @@
   --accent-ink: #0B0B10;
   --accent-soft: rgba(198, 255, 61, 0.12);
   --accent-border: rgba(198, 255, 61, 0.38);
-  --accent-glow: rgba(198, 255, 61, 0.30);
+  --accent-glow: rgba(198, 255, 61, 0.18);
   --accent-secondary: #38BDF8;
   --status-amber: #FFB020;
   --status-coral: #FF5A5F;
 }
 
 html[data-theme='spiderman'] {
-  --bg-canvas: #070912;
-  --bg-elevated: #0E1426;
-  --surface-glass: rgba(13, 17, 32, 0.80);
-  --surface-glass-hover: rgba(19, 25, 48, 0.90);
-  --border-hairline: rgba(239, 68, 68, 0.18);
-  --border-strong: rgba(59, 130, 246, 0.32);
+  --bg-canvas: #090B12;
+  --bg-elevated: #111420;
+  --surface-glass: #111420;
+  --surface-glass-hover: #171B2B;
+  --border-hairline: rgba(237, 232, 223, 0.10);
+  --border-strong: rgba(239, 68, 68, 0.34);
   --accent: #EF4444;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(239, 68, 68, 0.15);
-  --accent-border: rgba(239, 68, 68, 0.46);
-  --accent-glow: rgba(239, 68, 68, 0.36);
+  --accent-soft: rgba(239, 68, 68, 0.14);
+  --accent-border: rgba(239, 68, 68, 0.44);
+  --accent-glow: rgba(239, 68, 68, 0.18);
   --accent-secondary: #3B82F6;
 }
 
@@ -69,22 +69,17 @@ body {
 /* Faint architectural grid */
 .bg-editorial-grid {
   background-image:
-    linear-gradient(to right, rgba(237, 232, 223, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(237, 232, 223, 0.028) 1px, transparent 1px);
+    linear-gradient(to right, rgba(237, 232, 223, 0.024) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(237, 232, 223, 0.024) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, black 35%, transparent 100%);
 }
 
-/* Glass surface */
+/* Crisp matte editorial card surface (no glass blur or neon glow) */
 @layer components {
   .glass-card {
     background: var(--surface-glass);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
     border: 1px solid var(--border-hairline);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.05),
-      0 20px 50px -20px rgba(0, 0, 0, 0.75);
   }
 }
 

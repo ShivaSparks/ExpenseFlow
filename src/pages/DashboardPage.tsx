@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { BudgetRingCard } from '../components/dashboard/BudgetRingCard';
 import { PaceCard } from '../components/dashboard/PaceCard';
 import { TopLeakCard } from '../components/dashboard/TopLeakCard';
@@ -200,23 +201,38 @@ export function DashboardPage({
         </div>
       </div>
 
-      {/* Asymmetric 12-Column Bento Grid */}
+      {/* Asymmetric 12-Column Bento Grid flowing sequentially from the wheel */}
       <div className="grid grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Row 1 Left: Hero Budget Ring + Month Total */}
-        <div className="col-span-12 min-[1101px]:col-span-7 flex">
+        <motion.div
+          initial={{ opacity: 0, y: -12, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.28, delay: 0.02, ease: 'easeOut' }}
+          className="col-span-12 min-[1101px]:col-span-7 flex origin-top"
+        >
           <div className="w-full flex flex-col [&>*]:flex-1">
             <BudgetRingCard metrics={metrics} excludeLumpy={excludeLumpy} theme={theme} />
           </div>
-        </div>
+        </motion.div>
 
         {/* Row 1 Right: Stacked Pace Projection & Top Leak */}
-        <div className="col-span-12 min-[1101px]:col-span-5 grid grid-cols-1 min-[700px]:grid-cols-2 min-[1101px]:grid-cols-1 gap-4 sm:gap-5">
+        <motion.div
+          initial={{ opacity: 0, y: -10, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.28, delay: 0.06, ease: 'easeOut' }}
+          className="col-span-12 min-[1101px]:col-span-5 grid grid-cols-1 min-[700px]:grid-cols-2 min-[1101px]:grid-cols-1 gap-4 sm:gap-5 origin-top"
+        >
           <PaceCard metrics={metrics} theme={theme} />
           <TopLeakCard topLeak={topLeak} mode={mode} theme={theme} />
-        </div>
+        </motion.div>
 
         {/* Row 2 Left: Customizable Duel (Per-Month) */}
-        <div className="col-span-12 min-[700px]:col-span-6 min-[1101px]:col-span-5 flex">
+        <motion.div
+          initial={{ opacity: 0, y: -10, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.28, delay: 0.1, ease: 'easeOut' }}
+          className="col-span-12 min-[700px]:col-span-6 min-[1101px]:col-span-5 flex origin-top"
+        >
           <div className="w-full flex flex-col [&>*]:flex-1">
             <ZomatoVsJavaCard
               duel={duel}
@@ -239,10 +255,15 @@ export function DashboardPage({
               }}
             />
           </div>
-        </div>
+        </motion.div>
 
         {/* Row 2 Right: This Week Strip */}
-        <div className="col-span-12 min-[700px]:col-span-6 min-[1101px]:col-span-7 flex">
+        <motion.div
+          initial={{ opacity: 0, y: -10, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.28, delay: 0.14, ease: 'easeOut' }}
+          className="col-span-12 min-[700px]:col-span-6 min-[1101px]:col-span-7 flex origin-top"
+        >
           <div className="w-full flex flex-col [&>*]:flex-1">
             <WeekStripCard
               days={weekDays}
@@ -254,7 +275,7 @@ export function DashboardPage({
               }
             />
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ShieldAlert } from 'lucide-react';
+import { Hand, ShieldAlert } from 'lucide-react';
 import {
   DEFAULT_BUDGET_CONFIG,
   DEFAULT_CATEGORIES,
@@ -63,7 +63,7 @@ function GoogleMark() {
 
 function BrandLogoMark() {
   return (
-    <span className="w-10 h-10 rounded-xl bg-[#121420] border border-[#EF4444]/35 flex items-center justify-center shadow-[0_0_24px_rgba(239,68,68,0.22)]">
+    <span className="w-10 h-10 rounded-xl bg-[#111420] border border-[#EF4444]/35 flex items-center justify-center">
       <svg viewBox="0 0 32 32" className="w-6 h-6" fill="none" aria-hidden="true">
         <path
           d="M7 23C7 14.16 14.16 7 23 7"
@@ -95,6 +95,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
   // Live Dummy Showcase State driven by real MonthWheel + DashboardPage
   const currentMonthKey = useMemo(() => getMonthKey(getTodayString()), []);
   const [previewMonth, setPreviewMonth] = useState<string>(currentMonthKey);
+  const [monthDir, setMonthDir] = useState(1);
   const [hasDialed, setHasDialed] = useState(false);
   const [excludeLumpy, setExcludeLumpy] = useState(true);
   const [previewBudgetConfig, setPreviewBudgetConfig] = useState<BudgetConfig>(() => ({
@@ -114,11 +115,13 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
 
   const { previewMonths, monthsWithData } = useMemo(() => {
     const keys: string[] = [
+      shiftMonthKey(currentMonthKey, -4),
       shiftMonthKey(currentMonthKey, -3),
       shiftMonthKey(currentMonthKey, -2),
       shiftMonthKey(currentMonthKey, -1),
       currentMonthKey,
       shiftMonthKey(currentMonthKey, 1),
+      shiftMonthKey(currentMonthKey, 2),
     ];
     const withData = new Set<string>();
     for (const e of previewEntries) {
@@ -205,16 +208,11 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
   const inviteOnly = availability.registration_mode === 'invite_only';
 
   return (
-    <div className="min-h-dvh relative flex flex-col bg-[#07080D] text-[#EDE8DF] overflow-x-hidden">
-      {/* Editorial Crimson Atmosphere */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-36 left-1/2 -translate-x-1/2 w-[1080px] h-[540px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(239,68,68,0.18),rgba(239,68,68,0.05)_48%,transparent_72%)] blur-2xl"
-      />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-editorial-grid opacity-45" />
+    <div className="min-h-dvh relative flex flex-col bg-[#090B12] text-[#EDE8DF] overflow-x-hidden">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-editorial-grid opacity-55" />
 
       {/* Sticky Minimal Header Line (Logo + Title Only) */}
-      <header className="sticky top-0 z-30 h-[60px] sm:h-[72px] border-b border-[#EDE8DF]/8 bg-[#07080D]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 h-[60px] sm:h-[72px] border-b border-[#EDE8DF]/8 bg-[#090B12]">
         <div className="max-w-[1440px] mx-auto h-full px-3.5 sm:px-6 lg:px-8 flex items-center">
           <div className="inline-flex items-center gap-2.5 sm:gap-3">
             <BrandLogoMark />
@@ -225,30 +223,30 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-9 space-y-5 sm:space-y-8">
+      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-9 space-y-6 sm:space-y-8">
         {/* Top Row: Editorial Welcome + Focused Google Auth */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-5 sm:gap-8 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6 sm:gap-8 lg:gap-12 items-center">
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="space-y-2 sm:space-y-3 text-center lg:text-left"
+            className="space-y-2.5 sm:space-y-3 text-center lg:text-left"
           >
-            <h1 className="font-serif-display text-[2rem] sm:text-5xl lg:text-[3.9rem] leading-[1.02] tracking-tight text-[#EDE8DF]">
+            <h1 className="font-serif-display text-[2.15rem] sm:text-5xl lg:text-[3.9rem] leading-[1.02] tracking-tight text-[#EDE8DF]">
               Your money.{' '}
               <span className="italic text-[#EF4444]">Your clarity.</span>
             </h1>
-            <p className="text-[13px] sm:text-base text-[#9CA3B5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
+            <p className="text-sm sm:text-base text-[#9CA3B5] max-w-xl mx-auto lg:mx-0 leading-relaxed">
               Dial the month wheel below to try the real dashboard — toggle rare purchases, switch breakdown views, or edit a monthly duel before you sign in.
             </p>
           </motion.section>
 
-          {/* Focused Google Auth Panel */}
+          {/* Focused Google Auth Panel (Matte Surface) */}
           <motion.div
             initial={{ opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.35, delay: 0.05, ease: 'easeOut' }}
-            className="w-full max-w-[430px] mx-auto lg:ml-auto lg:mr-0 rounded-2xl sm:rounded-3xl bg-[#0F111A]/94 backdrop-blur-2xl border border-[#EDE8DF]/14 p-4 sm:p-6 shadow-[0_24px_80px_rgba(0,0,0,0.75)] space-y-3 sm:space-y-4 relative overflow-hidden"
+            className="w-full max-w-[430px] mx-auto lg:ml-auto lg:mr-0 rounded-3xl bg-[#111420] border border-[#EDE8DF]/12 p-6 space-y-4 relative overflow-hidden"
           >
             <div
               role="tablist"
@@ -272,15 +270,14 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                       setTab(item.value);
                       setErrorMsg(null);
                     }}
-                    className={`relative min-h-[38px] rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                      active ? 'text-white' : 'text-[#8E92A4] hover:text-[#EDE8DF]'
-                    }`}
+                    className={`relative min-h-[38px] rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${active ? 'text-white' : 'text-[#8E92A4] hover:text-[#EDE8DF]'
+                      }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="auth-tab-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-[#EF4444] shadow-[0_0_24px_rgba(239,68,68,0.34)]"
+                        className="absolute inset-0 rounded-xl bg-[#EF4444]"
                       />
                     )}
                     <span className="relative z-10">{item.label}</span>
@@ -317,7 +314,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                     type="button"
                     disabled={busy}
                     onClick={() => void handleGoogleAuth()}
-                    className="w-full min-h-[48px] rounded-2xl bg-[#EF4444] hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] disabled:opacity-50 transition-all cursor-pointer"
+                    className="w-full min-h-[48px] rounded-2xl bg-[#EF4444] hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2.5 disabled:opacity-50 transition-all cursor-pointer"
                   >
                     <GoogleMark />
                     <span>{busy ? 'Redirecting...' : 'Continue with Google'}</span>
@@ -383,7 +380,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                       type="button"
                       disabled={busy || regClosed}
                       onClick={() => void handleGoogleAuth()}
-                      className="w-full min-h-[48px] rounded-2xl bg-[#EF4444] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_28px_rgba(239,68,68,0.34)] transition-all cursor-pointer"
+                      className="w-full min-h-[48px] rounded-2xl bg-[#EF4444] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-all cursor-pointer"
                     >
                       <GoogleMark />
                       <span>{busy ? 'Redirecting...' : 'Continue with Google'}</span>
@@ -449,19 +446,19 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
 
               {/* Mobile / Tablet compact hint pointing onto semicircular wheel */}
               <div className="min-[1024px]:hidden flex items-center justify-center gap-2 pt-1 pb-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444]/14 border border-[#EF4444]/35 px-3 py-1 font-serif-display italic text-sm text-[#FCA5A5] shadow-[0_0_16px_rgba(239,68,68,0.22)]">
-                  ↓ Flick or drag the wheel below
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#111420] border border-[#EF4444]/35 px-3 py-1 font-serif-display italic text-sm text-[#FCA5A5]">
+                  ↓ Drag the wheel arc to dial months
                 </span>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Live Embedded App Preview: Real MonthWheel Left Rail + Real DashboardPage */}
+        {/* Live Embedded App Preview seamlessly integrated on unified matte canvas */}
         <section
           aria-label="Live interactive dashboard preview"
           style={PREVIEW_THEME_VARS}
-          className="relative rounded-2xl sm:rounded-3xl border border-[#EDE8DF]/14 bg-[#0B0B10]/92 shadow-[0_32px_100px_rgba(0,0,0,0.8)] overflow-hidden"
+          className="relative bg-transparent overflow-visible min-[1024px]:rounded-3xl min-[1024px]:border min-[1024px]:border-[#EDE8DF]/10 min-[1024px]:bg-[#0C0E17] min-[1024px]:overflow-hidden"
         >
           <div className="flex flex-col min-[1024px]:flex-row items-stretch">
             <div className="min-[1024px]:w-[196px] shrink-0 relative">
@@ -470,24 +467,129 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
                 monthsWithData={monthsWithData}
                 selectedMonth={previewMonth}
                 onSelectMonth={(nextMonth) => {
+                  setMonthDir(nextMonth.localeCompare(previewMonth) >= 0 ? 1 : -1);
                   setPreviewMonth(nextMonth);
                   setHasDialed(true);
                 }}
                 status={previewMetrics.status}
                 theme="spiderman"
                 embedded
-                showSwipeHint={!hasDialed}
               />
+
+              {/* Animated hand-drag gesture gliding along the desktop rotary arc until user dials */}
+              <AnimatePresence>
+                {!hasDialed && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                    aria-hidden="true"
+                    className="hidden min-[1024px]:block pointer-events-none absolute left-0 top-0 w-[196px] h-[196px] z-40"
+                  >
+                    <svg viewBox="0 0 196 196" className="w-full h-full overflow-visible">
+                      <path
+                        d="M 92 48 A 118 118 0 0 1 40 97"
+                        fill="none"
+                        stroke="#EF4444"
+                        strokeOpacity="0.45"
+                        strokeWidth="1.8"
+                        strokeDasharray="4 4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <motion.div
+                      animate={{
+                        x: [92, 74, 42, 74, 92],
+                        y: [46, 74, 97, 74, 46],
+                        rotate: [-14, -6, 6, -6, -14],
+                      }}
+                      transition={{
+                        duration: 2.8,
+                        repeat: Infinity,
+                        ease: 'easeInOut',
+                      }}
+                      className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2"
+                    >
+                      <span className="relative w-7 h-7 rounded-full bg-[#111420] border border-[#EF4444]/65 flex items-center justify-center text-[#EDE8DF]">
+                        <Hand className="w-3.5 h-3.5" />
+                      </span>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Mobile animated hand-drag gesture gliding along the semicircular top arc */}
+              <AnimatePresence>
+                {!hasDialed && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                    aria-hidden="true"
+                    className="min-[1024px]:hidden pointer-events-none absolute left-1/2 -translate-x-1/2 top-2 w-[380px] h-[168px] z-40"
+                  >
+                    <svg viewBox="0 0 380 168" className="w-full h-full overflow-visible">
+                      <path
+                        d="M 118 94 A 174 174 0 0 1 262 94"
+                        fill="none"
+                        stroke="#EF4444"
+                        strokeOpacity="0.45"
+                        strokeWidth="1.8"
+                        strokeDasharray="4 4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <motion.div
+                      animate={{
+                        x: [262, 190, 118, 190, 262],
+                        y: [94, 78, 94, 78, 94],
+                        rotate: [10, 0, -10, 0, 10],
+                      }}
+                      transition={{
+                        duration: 2.8,
+                        repeat: Infinity,
+                        ease: 'easeInOut',
+                      }}
+                      className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2"
+                    >
+                      <span className="relative w-7 h-7 rounded-full bg-[#111420] border border-[#EF4444]/65 flex items-center justify-center text-[#EDE8DF]">
+                        <Hand className="w-3.5 h-3.5" />
+                      </span>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            <div className="flex-1 min-w-0 px-3 sm:px-6 min-[1024px]:pl-2 min-[1024px]:pr-8 pt-4 sm:pt-6 pb-6 sm:pb-8">
+            <div className="flex-1 min-w-0 px-0 sm:px-4 min-[1024px]:pl-2 min-[1024px]:pr-8 pt-2 sm:pt-5 pb-6 sm:pb-8">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={previewMonth}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                  className="origin-top min-[1024px]:origin-top-left"
+                  initial={{
+                    opacity: 0,
+                    scale: 0.93,
+                    y: -22,
+                    x: monthDir * 24,
+                  }}
+                  animate={{
+                    opacity: 1,
+                    scale: 1,
+                    y: 0,
+                    x: 0,
+                  }}
+                  exit={{
+                    opacity: 0,
+                    scale: 0.96,
+                    y: 12,
+                    x: -monthDir * 16,
+                  }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 290,
+                    damping: 26,
+                    mass: 0.85,
+                  }}
                 >
                   <DashboardPage
                     profile={previewProfile}

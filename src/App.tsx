@@ -77,6 +77,8 @@ export function App() {
   const [excludeLumpy, setExcludeLumpy] = useState(true);
 
   const [wheelPulseKey, setWheelPulseKey] = useState(0);
+  const [monthDir, setMonthDir] = useState(1);
+  const transitionKindRef = useRef<'page' | 'month'>('month');
   const [panicStage, setPanicStage] = useState<PanicStage>('idle');
   const [panicRevealCount, setPanicRevealCount] = useState(0);
   const panicTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -254,6 +256,8 @@ export function App() {
   const handleSelectMonth = useCallback(
     (nextMonth: string) => {
       if (nextMonth === selectedMonth) return;
+      transitionKindRef.current = 'month';
+      setMonthDir(nextMonth.localeCompare(selectedMonth) >= 0 ? 1 : -1);
       setSelectedMonth(nextMonth);
       setWheelPulseKey((k) => k + 1);
     },
@@ -295,6 +299,7 @@ export function App() {
   const handleNavigate = useCallback(
     (nextPage: AppPage, origin?: { x: number; y: number }) => {
       if (nextPage === page) return;
+      transitionKindRef.current = 'page';
 
       if (theme === 'spiderman') {
         const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
@@ -305,18 +310,18 @@ export function App() {
         // Shoot realistic web string across the screen to land & stick onto the clicked button
         const from = isBottomNav
           ? {
-              x: buttonPos.x < vw * 0.5 ? vw * 0.76 : vw * 0.24,
-              y: 88,
-            }
+            x: buttonPos.x < vw * 0.5 ? vw * 0.76 : vw * 0.24,
+            y: 88,
+          }
           : {
-              x:
-                nextPage === 'dashboard'
-                  ? vw * 0.18
-                  : nextPage === 'analytics'
-                    ? vw * 0.82
-                    : vw * 0.22,
-              y: vh - 24,
-            };
+            x:
+              nextPage === 'dashboard'
+                ? vw * 0.18
+                : nextPage === 'analytics'
+                  ? vw * 0.82
+                  : vw * 0.22,
+            y: vh - 24,
+          };
 
         const dx = buttonPos.x - from.x;
         const dy = buttonPos.y - from.y;
@@ -445,9 +450,8 @@ export function App() {
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <div
-          className={`min-h-dvh flex flex-col relative text-[#EDE8DF] overflow-x-hidden ${
-            panicStage === 'falling' ? 'panic-falling h-dvh overflow-hidden' : ''
-          }`}
+          className={`min-h-dvh flex flex-col relative text-[#EDE8DF] overflow-x-hidden ${panicStage === 'falling' ? 'panic-falling h-dvh overflow-hidden' : ''
+            }`}
         >
           <Atmosphere
             status={panicStage !== 'idle' ? 'coral' : selectedMonthMetrics.status}
@@ -494,7 +498,7 @@ export function App() {
             theme={theme}
           />
 
-          <main className="flex-1 w-full max-w-[1440px] mx-auto px-3.5 min-[700px]:px-6 min-[1101px]:pl-[164px] min-[1101px]:pr-8 pt-4 min-[1101px]:pt-6 pb-28 min-[700px]:pb-12">
+          <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 min-[700px]:px-6 min-[1101px]:pl-[164px] min-[1101px]:pr-8 pt-6 pb-28 min-[700px]:pb-12">
             {store.error ? (
               <div className="glass-card rounded-3xl p-8 text-center space-y-2 border-[#FF5A5F]/30">
                 <h2 className="font-serif-display text-3xl text-[#FF5A5F]">Local Storage Error</h2>
@@ -509,27 +513,45 @@ export function App() {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${page}-${selectedMonth}`}
+                  className="origin-top min-[1101px]:origin-top-left"
                   initial={
-                    theme === 'spiderman'
+                    transitionKindRef.current === 'month'
                       ? {
-                          opacity: 0.15,
-                          x: swingPull.x,
-                          y: swingPull.y,
-                          rotate: swingPull.rot,
-                          scale: 0.96,
+                          opacity: 0,
+                          scale: 0.93,
+                          y: -24,
+                          x: monthDir * 26,
                         }
-                      : { opacity: 0, y: 10 }
+                      : theme === 'spiderman'
+                        ? {
+                            opacity: 0.15,
+                            x: swingPull.x,
+                            y: swingPull.y,
+                            rotate: swingPull.rot,
+                            scale: 0.96,
+                          }
+                        : { opacity: 0, y: 10 }
                   }
                   animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
                   exit={
-                    theme === 'spiderman'
-                      ? { opacity: 0, scale: 0.97, transition: { duration: 0.12 } }
-                      : { opacity: 0, y: -8 }
+                    transitionKindRef.current === 'month'
+                      ? {
+                          opacity: 0,
+                          scale: 0.96,
+                          y: 12,
+                          x: -monthDir * 16,
+                          transition: { duration: 0.14 },
+                        }
+                      : theme === 'spiderman'
+                        ? { opacity: 0, scale: 0.97, transition: { duration: 0.12 } }
+                        : { opacity: 0, y: -8 }
                   }
                   transition={
-                    theme === 'spiderman'
-                      ? { type: 'spring', stiffness: 220, damping: 24, mass: 0.9 }
-                      : { duration: 0.2, ease: 'easeOut' }
+                    transitionKindRef.current === 'month'
+                      ? { type: 'spring', stiffness: 280, damping: 26, mass: 0.85 }
+                      : theme === 'spiderman'
+                        ? { type: 'spring', stiffness: 220, damping: 24, mass: 0.9 }
+                        : { duration: 0.2, ease: 'easeOut' }
                   }
                 >
                   <Suspense

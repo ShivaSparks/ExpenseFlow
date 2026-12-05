@@ -23,7 +23,7 @@ export function BottomNav({ page, onNavigate, onOpenQuickAdd }: BottomNavProps) 
         whileTap={{ scale: 0.92 }}
         onClick={onOpenQuickAdd}
         aria-label="Quick add expense"
-        className="fixed right-4 bottom-24 z-40 w-14 h-14 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] shadow-[0_12px_36px_var(--accent-glow)] flex items-center justify-center cursor-pointer"
+        className="fixed right-4 bottom-24 z-40 w-14 h-14 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] border border-white/10 flex items-center justify-center cursor-pointer"
       >
         <Plus className="w-6 h-6" strokeWidth={2.5} />
       </motion.button>
@@ -31,7 +31,7 @@ export function BottomNav({ page, onNavigate, onOpenQuickAdd }: BottomNavProps) 
       {/* Bottom Tab Bar */}
       <nav
         aria-label="Primary navigation"
-        className="fixed bottom-0 inset-x-0 z-40 border-t border-[#EDE8DF]/10 bg-[#0B0B10]/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-0 inset-x-0 z-40 border-t border-[#EDE8DF]/10 bg-[#090B12] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-3 h-16 px-2">
           {ITEMS.map(({ value, label, Icon }) => {

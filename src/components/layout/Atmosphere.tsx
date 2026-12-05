@@ -13,33 +13,17 @@ const GLOW_GRADIENT: Record<BudgetStatus, string> = {
 
 export function Atmosphere({ status, theme = 'default' }: AtmosphereProps) {
   const isSpidey = theme === 'spiderman';
+  void status;
+  void GLOW_GRADIENT;
 
   return (
     <div
       aria-hidden="true"
       className="fixed inset-0 -z-10 pointer-events-none overflow-hidden transition-colors duration-500"
-      style={{ backgroundColor: isSpidey ? '#070A14' : '#0B0B10' }}
+      style={{ backgroundColor: 'var(--bg-canvas)' }}
     >
-      {/* Primary status-reactive radial glow */}
-      <div
-        className="absolute inset-0 transition-all duration-700 ease-out"
-        style={{
-          background: isSpidey
-            ? 'radial-gradient(ellipse 65% 50% at 18% 12%, rgba(239, 68, 68, 0.15), transparent 72%)'
-            : GLOW_GRADIENT[status],
-        }}
-      />
-      {/* Secondary counter-glow */}
-      <div
-        className="absolute inset-0 transition-all duration-700 ease-out"
-        style={{
-          background: isSpidey
-            ? 'radial-gradient(ellipse 55% 48% at 85% 84%, rgba(37, 99, 235, 0.16), transparent 72%)'
-            : 'radial-gradient(ellipse 50% 45% at 86% 85%, rgba(56, 189, 248, 0.05), transparent 70%)',
-        }}
-      />
-      {/* Faint architectural grid */}
-      <div className="absolute inset-0 bg-editorial-grid" />
+      {/* Faint architectural grid on solid matte canvas */}
+      <div className="absolute inset-0 bg-editorial-grid opacity-80" />
 
       {/* Spider-Man corner cobwebs & mask peek */}
       {isSpidey && (

@@ -66,13 +66,6 @@ export function BudgetRingCard({ metrics, excludeLumpy, theme = 'default' }: Bud
       transition={{ duration: 0.35, ease: 'easeOut' }}
       className="p-4 sm:p-6 min-[700px]:p-8 flex flex-col min-[700px]:flex-row items-center gap-5 sm:gap-9 relative overflow-hidden"
     >
-      {/* Subtle internal corner glow matching status */}
-      <div
-        aria-hidden="true"
-        className="absolute -left-20 -top-20 w-72 h-72 rounded-full blur-3xl opacity-20 pointer-events-none transition-colors duration-700"
-        style={{ backgroundColor: meta.color }}
-      />
-
       {/* Custom SVG Budget Ring */}
       <div className="relative w-[172px] h-[172px] sm:w-[220px] sm:h-[220px] shrink-0 flex items-center justify-center">
         <svg viewBox="0 0 220 220" className="w-full h-full -rotate-90">
