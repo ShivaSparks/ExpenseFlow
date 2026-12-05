@@ -74,6 +74,7 @@ export function App() {
   const store = useExpenseData({ userId: authUserId, selectedMonth });
   const [page, setPage] = useState<AppPage>('dashboard');
   const [manageTab, setManageTab] = useState<ManageTab>('entries');
+  const [categoriesHighlightKey, setCategoriesHighlightKey] = useState(0);
   const [theme, setTheme] = useState<AppTheme>(loadInitialTheme);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -637,6 +638,7 @@ export function App() {
                           onSelectTheme={setTheme}
                           searchInputRef={searchInputRef}
                           onOpenQuickAdd={() => setQuickAddOpen(true)}
+                          categoriesHighlightKey={categoriesHighlightKey}
                           onNotify={notify}
                         />
                       </WaveStage>
@@ -659,6 +661,15 @@ export function App() {
             categories={store.activeCategories}
             entries={store.entries}
             onSaved={(msg) => notify(msg, 'lime')}
+            onAddCategory={() => {
+              setQuickAddOpen(false);
+              setManageTab('categories');
+              setCategoriesHighlightKey((k) => k + 1);
+              transitionKindRef.current = 'page';
+              if (page !== 'manage') {
+                setPage('manage');
+              }
+            }}
           />
 
           {isSupabaseConfigured && authUserId && migrationSummary && !migrationSnoozed && (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Calendar, Check, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Calendar, Check, Plus, RotateCcw, Sparkles, X } from 'lucide-react';
 import { expenseRepository } from '../../data/repositoryClient';
 import {
   formatINR,
@@ -19,6 +19,7 @@ interface QuickAddOverlayProps {
   categories: Category[];
   entries: Entry[];
   onSaved: (message: string) => void;
+  onAddCategory?: () => void;
 }
 
 const AMOUNT_PRESETS = [50, 80, 100, 200, 500];
@@ -29,6 +30,7 @@ export function QuickAddOverlay({
   categories,
   entries,
   onSaved,
+  onAddCategory,
 }: QuickAddOverlayProps) {
   const [amountInput, setAmountInput] = useState('');
   const [categoryId, setCategoryId] = useState<string>('');
@@ -325,6 +327,19 @@ export function QuickAddOverlay({
                           </button>
                         );
                       })}
+                      {onAddCategory && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onAddCategory();
+                          }}
+                          className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3 text-xs sm:text-sm font-medium border border-dashed border-[var(--accent-border)] bg-[var(--accent-soft)]/60 text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Category</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 

@@ -38,6 +38,7 @@ interface CategoriesGroupsSectionProps {
   groups: Group[];
   entries: Entry[];
   selectedMonth: string;
+  highlightRequestKey?: number;
   onNotify: (message: string, tone?: 'lime' | 'neutral' | 'coral') => void;
 }
 
@@ -283,6 +284,7 @@ export function CategoriesGroupsSection({
   groups,
   entries,
   selectedMonth,
+  highlightRequestKey = 0,
   onNotify,
 }: CategoriesGroupsSectionProps) {
   // New category form
@@ -312,18 +314,22 @@ export function CategoriesGroupsSection({
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const addCategoryCardRef = useRef<HTMLDivElement | null>(null);
+  const newCatInputRef = useRef<HTMLInputElement | null>(null);
   const groupElRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const catRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const catHelpBtnRef = useRef<HTMLButtonElement | null>(null);
   const groupHelpBtnRef = useRef<HTMLButtonElement | null>(null);
   const guideTimerRef = useRef<number | null>(null);
   const guideScrollTimerRef = useRef<number | null>(null);
+  const lastHighlightKeyRef = useRef(0);
   const guideSeqRef = useRef(0);
   const dropTargetRef = useRef<DropTarget | null>(null);
   const cleanupDragRef = useRef<(() => void) | null>(null);
 
   const [guide, setGuide] = useState<GuideArrowState | null>(null);
   const [guideTouched, setGuideTouched] = useState(false);
+  const [highlightCreateCards, setHighlightCreateCards] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -332,6 +338,27 @@ export function CategoriesGroupsSection({
       if (guideScrollTimerRef.current) window.clearTimeout(guideScrollTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!highlightRequestKey || highlightRequestKey === lastHighlightKeyRef.current) return;
+    lastHighlightKeyRef.current = highlightRequestKey;
+
+    setHighlightCreateCards(true);
+    addCategoryCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    newCatInputRef.current?.focus({ preventScroll: true });
+
+    const fireGuideTimer = window.setTimeout(() => {
+      triggerGuide('category');
+    }, 220);
+    const clearHighlightTimer = window.setTimeout(() => {
+      setHighlightCreateCards(false);
+    }, 4200);
+
+    return () => {
+      window.clearTimeout(fireGuideTimer);
+      window.clearTimeout(clearHighlightTimer);
+    };
+  }, [highlightRequestKey]);
 
   useEffect(() => {
     if (!guide) return;
@@ -743,7 +770,14 @@ export function CategoriesGroupsSection({
 
       {/* Add Category & Add Group */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <GlassCard className="p-5 space-y-4">
+        <GlassCard
+          ref={addCategoryCardRef}
+          className={`p-5 space-y-4 transition-all duration-300 ${
+            highlightCreateCards
+              ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/50'
+              : ''
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans text-xl font-semibold tracking-tight text-[#EDE8DF]">
               Add Category
@@ -754,8 +788,8 @@ export function CategoriesGroupsSection({
               onClick={() => triggerGuide('category')}
               aria-label="What is a category? Highlight an example"
               className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-all cursor-pointer shrink-0 ${
-                guide?.kind === 'category'
-                  ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)] shadow-[0_0_16px_var(--accent-glow)]'
+                guide?.kind === 'category' || highlightCreateCards
+                  ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
                   : 'bg-[#14141F] text-[#9A9EB0] border-[#EDE8DF]/15 hover:text-[var(--accent)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]'
               }`}
             >
@@ -765,6 +799,7 @@ export function CategoriesGroupsSection({
           <form onSubmit={handleAddCategory} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
+                ref={newCatInputRef}
                 id="new-category-name"
                 name="newCategoryName"
                 type="text"
@@ -853,7 +888,13 @@ export function CategoriesGroupsSection({
           </form>
         </GlassCard>
 
-        <GlassCard className="p-5 space-y-4">
+        <GlassCard
+          className={`p-5 space-y-4 transition-all duration-300 ${
+            highlightCreateCards
+              ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40'
+              : ''
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans text-xl font-semibold tracking-tight text-[#EDE8DF]">
               Add Group
