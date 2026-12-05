@@ -311,6 +311,7 @@ export function App() {
   const handleNavigate = useCallback(
     (nextPage: AppPage, origin?: { x: number; y: number }) => {
       if (nextPage === page) return;
+      setCategoriesHighlightKey(0);
       transitionKindRef.current = 'page';
 
       if (theme === 'spiderman') {
@@ -625,7 +626,10 @@ export function App() {
                       >
                         <ManagePage
                           activeTab={manageTab}
-                          onChangeTab={setManageTab}
+                          onChangeTab={(nextTab) => {
+                            setCategoriesHighlightKey(0);
+                            setManageTab(nextTab);
+                          }}
                           entries={store.entries}
                           categories={effectiveCategories}
                           groups={store.groups}
@@ -639,6 +643,7 @@ export function App() {
                           searchInputRef={searchInputRef}
                           onOpenQuickAdd={() => setQuickAddOpen(true)}
                           categoriesHighlightKey={categoriesHighlightKey}
+                          onHighlightConsumed={() => setCategoriesHighlightKey(0)}
                           onNotify={notify}
                         />
                       </WaveStage>

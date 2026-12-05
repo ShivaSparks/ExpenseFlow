@@ -25,6 +25,7 @@ interface ManagePageProps {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   onOpenQuickAdd: () => void;
   categoriesHighlightKey?: number;
+  onHighlightConsumed?: () => void;
   onNotify: (
     message: string,
     tone?: 'lime' | 'neutral' | 'coral',
@@ -54,6 +55,7 @@ export function ManagePage({
   searchInputRef,
   onOpenQuickAdd,
   categoriesHighlightKey,
+  onHighlightConsumed,
   onNotify,
 }: ManagePageProps) {
   const isCompactManage = useMediaQuery('(max-width: 899px)');
@@ -210,6 +212,7 @@ export function ManagePage({
               entries={entries}
               selectedMonth={selectedMonth}
               highlightRequestKey={categoriesHighlightKey}
+              onHighlightConsumed={onHighlightConsumed}
               onNotify={onNotify}
             />
           )}

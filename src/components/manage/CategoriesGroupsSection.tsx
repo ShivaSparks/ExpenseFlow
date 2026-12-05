@@ -39,6 +39,7 @@ interface CategoriesGroupsSectionProps {
   entries: Entry[];
   selectedMonth: string;
   highlightRequestKey?: number;
+  onHighlightConsumed?: () => void;
   onNotify: (message: string, tone?: 'lime' | 'neutral' | 'coral') => void;
 }
 
@@ -160,6 +161,7 @@ function MagicGuideOverlay({
     };
   }, [guide.runId]);
 
+  const filterId = `magic-arrow-glow-${guide.runId}`;
   const color = guide.kind === 'category' ? 'var(--accent)' : '#A78BFA';
   const sparkLight = guide.kind === 'category' ? '#FFFFFF' : '#DDD6FE';
 
@@ -168,22 +170,33 @@ function MagicGuideOverlay({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.22 }}
+      transition={{ duration: 0.25 }}
       aria-hidden="true"
       className="absolute inset-0 !m-0 w-full h-full pointer-events-none z-40 overflow-visible"
     >
-      {/* Crisp subtle outer stroke */}
+      <defs>
+        <filter id={filterId} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Soft aura trail */}
       <path
         ref={glowPathRef}
         d={guide.pathD}
         fill="none"
         stroke={color}
-        strokeWidth={5}
+        strokeWidth={7}
         strokeLinecap="round"
-        strokeOpacity={0.2}
+        strokeOpacity={0.26}
+        filter={`url(#${filterId})`}
       />
 
-      {/* Crisp curved path */}
+      {/* Crisp luminous curved path */}
       <path
         ref={pathRef}
         d={guide.pathD}
@@ -191,6 +204,7 @@ function MagicGuideOverlay({
         stroke={color}
         strokeWidth={2.5}
         strokeLinecap="round"
+        filter={`url(#${filterId})`}
       />
 
       {/* Origin ember */}
@@ -202,7 +216,7 @@ function MagicGuideOverlay({
       <circle ref={spark3Ref} r={1.4} fill={color} opacity={0} />
 
       {/* Traveling arrowhead */}
-      <g ref={tipRef} opacity={0}>
+      <g ref={tipRef} opacity={0} filter={`url(#${filterId})`}>
         <path d="M -10 -5.5 L 2 0 L -10 5.5 L -7 0 Z" fill={color} />
       </g>
 
@@ -252,11 +266,10 @@ function VisualIconGrid({
             aria-label={opt.label}
             aria-pressed={active}
             onClick={() => onSelect(opt.value)}
-            className={`min-h-[38px] rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
-              active
-                ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)] shadow-[0_0_14px_var(--accent-glow)]'
-                : 'bg-[#14141F] text-[#EDE8DF] border-[#EDE8DF]/10 hover:border-[#EDE8DF]/30'
-            }`}
+            className={`min-h-[38px] rounded-xl flex items-center justify-center border transition-all cursor-pointer ${active
+              ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)] shadow-[0_0_14px_var(--accent-glow)]'
+              : 'bg-[#14141F] text-[#EDE8DF] border-[#EDE8DF]/10 hover:border-[#EDE8DF]/30'
+              }`}
           >
             <CategoryIcon name={opt.value} className="w-4 h-4" />
           </button>
@@ -301,6 +314,7 @@ export function CategoriesGroupsSection({
   entries,
   selectedMonth,
   highlightRequestKey = 0,
+  onHighlightConsumed,
   onNotify,
 }: CategoriesGroupsSectionProps) {
   // New category form
@@ -366,6 +380,7 @@ export function CategoriesGroupsSection({
     clearTourTimers();
     setOutlineBox(null);
     setTourPhase('idle');
+    onHighlightConsumed?.();
   };
 
   useEffect(() => {
@@ -389,63 +404,56 @@ export function CategoriesGroupsSection({
       tourTimersRef.current.push(id);
     };
 
-    const scrollIfNeeded = (el: HTMLDivElement | null) => {
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (r.top < 72 || r.bottom > window.innerHeight - 72) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    };
-
     // Wait 1 frame so card & button bounds are painted before measuring box-to-pill morph
     schedule(() => {
-      scrollIfNeeded(addCategoryCardRef.current);
+      addCategoryCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       const catBox = measureOutlineMorphBox(addCategoryCardRef.current, catHelpBtnRef.current);
       if (catBox) setOutlineBox(catBox);
       setTourPhase('cat-outline');
     }, 30);
 
-    // Resize big Add Category outline cleanly into "What's this?" using pure GPU transform
+    // Resize big Add Category outline smoothly straight into the "What's this?" button
     schedule(() => {
       completedHighlightKeyRef.current = highlightRequestKey;
       const freshCatBox = measureOutlineMorphBox(addCategoryCardRef.current, catHelpBtnRef.current);
       if (freshCatBox) setOutlineBox(freshCatBox);
       setTourPhase('cat-shrink');
-    }, 620);
+    }, 680);
 
     // Auto-click "What's this?" for Category and run category spotlight guide
     schedule(() => {
       setOutlineBox(null);
       setTourPhase('cat-active');
       triggerGuide('category', 2700);
-    }, 980);
+    }, 1080);
 
     // Stage 2: Highlight Add Group -> resize/shrink into Group's "What's this?" -> auto-trigger group guide
     schedule(() => {
       setGuide(null);
       setGuideTouched(false);
-      scrollIfNeeded(addGroupCardRef.current);
+      addGroupCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       const grpBox = measureOutlineMorphBox(addGroupCardRef.current, groupHelpBtnRef.current);
       if (grpBox) setOutlineBox(grpBox);
       setTourPhase('group-outline');
-    }, 3820);
+    }, 3950);
 
     schedule(() => {
       const freshGrpBox = measureOutlineMorphBox(addGroupCardRef.current, groupHelpBtnRef.current);
       if (freshGrpBox) setOutlineBox(freshGrpBox);
       setTourPhase('group-shrink');
-    }, 4420);
+    }, 4600);
 
     schedule(() => {
       setOutlineBox(null);
       setTourPhase('group-active');
       triggerGuide('group', 2700);
-    }, 4780);
+    }, 5000);
 
     schedule(() => {
       setOutlineBox(null);
       setTourPhase('idle');
-    }, 7600);
+      onHighlightConsumed?.();
+    }, 7850);
 
     return () => {
       clearTourTimers();
@@ -554,13 +562,13 @@ export function CategoriesGroupsSection({
       const end =
         kind === 'category'
           ? {
-              x: tRect.left - cRect.left + Math.min(tRect.width * 0.65, tRect.width - 48),
-              y: tRect.top - cRect.top + 6,
-            }
+            x: tRect.left - cRect.left + Math.min(tRect.width * 0.65, tRect.width - 48),
+            y: tRect.top - cRect.top + 6,
+          }
           : {
-              x: tRect.left - cRect.left + Math.min(tRect.width * 0.65, tRect.width - 56),
-              y: tRect.top - cRect.top + 10,
-            };
+            x: tRect.left - cRect.left + Math.min(tRect.width * 0.65, tRect.width - 56),
+            y: tRect.top - cRect.top + 10,
+          };
 
       const dy = end.y - start.y;
       const c1 = {
@@ -884,11 +892,10 @@ export function CategoriesGroupsSection({
               }
               transition={{ duration: 0.32, ease: 'easeOut' }}
               aria-label="What is a category? Highlight an example"
-              className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                guide?.kind === 'category' || tourPhase === 'cat-active'
-                  ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
-                  : 'bg-[#14141F] text-[#9A9EB0] border-[#EDE8DF]/15 hover:text-[var(--accent)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]'
-              }`}
+              className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${guide?.kind === 'category' || tourPhase === 'cat-active'
+                ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
+                : 'bg-[#14141F] text-[#9A9EB0] border-[#EDE8DF]/15 hover:text-[var(--accent)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]'
+                }`}
             >
               What's this?
             </motion.button>
@@ -943,18 +950,16 @@ export function CategoriesGroupsSection({
                 role="switch"
                 aria-checked={newCatLumpy}
                 onClick={() => setNewCatLumpy((v) => !v)}
-                className={`min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
-                  newCatLumpy
-                    ? 'bg-[#A78BFA]/18 border-[#A78BFA]/45 text-[#EDE8DF]'
-                    : 'bg-[#0B0B10]/70 border-[#EDE8DF]/12 text-[#8E92A4] hover:text-[#EDE8DF]'
-                }`}
+                className={`min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${newCatLumpy
+                  ? 'bg-[#A78BFA]/18 border-[#A78BFA]/45 text-[#EDE8DF]'
+                  : 'bg-[#0B0B10]/70 border-[#EDE8DF]/12 text-[#8E92A4] hover:text-[#EDE8DF]'
+                  }`}
               >
                 <span
-                  className={`w-4 h-4 rounded flex items-center justify-center border ${
-                    newCatLumpy
-                      ? 'bg-[#A78BFA] border-[#A78BFA] text-[#0B0B10]'
-                      : 'bg-[#14141F] border-[#EDE8DF]/20'
-                  }`}
+                  className={`w-4 h-4 rounded flex items-center justify-center border ${newCatLumpy
+                    ? 'bg-[#A78BFA] border-[#A78BFA] text-[#0B0B10]'
+                    : 'bg-[#14141F] border-[#EDE8DF]/20'
+                    }`}
                 >
                   {newCatLumpy && <Check className="w-3 h-3" strokeWidth={3} />}
                 </span>
@@ -988,42 +993,38 @@ export function CategoriesGroupsSection({
             <motion.div
               aria-hidden="true"
               initial={{
-                x: 0,
-                y: 0,
-                scaleX: 1,
-                scaleY: 1,
+                left: 0,
+                top: 0,
+                width: outlineBox.cardW,
+                height: outlineBox.cardH,
+                borderRadius: 24,
                 opacity: 0,
               }}
               animate={
                 tourPhase === 'cat-shrink'
                   ? {
-                      x: outlineBox.btnLeft,
-                      y: outlineBox.btnTop,
-                      scaleX: outlineBox.btnW / outlineBox.cardW,
-                      scaleY: outlineBox.btnH / outlineBox.cardH,
-                      opacity: 0.9,
-                    }
+                    left: outlineBox.btnLeft,
+                    top: outlineBox.btnTop,
+                    width: outlineBox.btnW,
+                    height: outlineBox.btnH,
+                    borderRadius: 999,
+                    opacity: 1,
+                  }
                   : {
-                      x: 0,
-                      y: 0,
-                      scaleX: 1,
-                      scaleY: 1,
-                      opacity: 1,
-                    }
+                    left: 0,
+                    top: 0,
+                    width: outlineBox.cardW,
+                    height: outlineBox.cardH,
+                    borderRadius: 24,
+                    opacity: 1,
+                  }
               }
               transition={
                 tourPhase === 'cat-shrink'
-                  ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
-                  : { duration: 0.18, ease: 'easeOut' }
+                  ? { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
+                  : { duration: 0.2, ease: 'easeOut' }
               }
-              style={{
-                left: 0,
-                top: 0,
-                width: outlineBox.cardW,
-                height: outlineBox.cardH,
-                transformOrigin: '0 0',
-              }}
-              className="pointer-events-none absolute !m-0 z-20 rounded-3xl border-2 border-[var(--accent)] box-border will-change-transform"
+              className="pointer-events-none absolute !m-0 z-20 border-2 border-[var(--accent)] box-border"
             />
           )}
         </GlassCard>
@@ -1050,11 +1051,10 @@ export function CategoriesGroupsSection({
               }
               transition={{ duration: 0.32, ease: 'easeOut' }}
               aria-label="What is a group? Highlight an example"
-              className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                guide?.kind === 'group' || tourPhase === 'group-active'
-                  ? 'bg-[#A78BFA] text-[#0B0B10] border-[#A78BFA]'
-                  : 'bg-[#14141F] text-[#9A9EB0] border-[#EDE8DF]/15 hover:text-[#A78BFA] hover:border-[#A78BFA]/60 hover:bg-[#A78BFA]/10'
-              }`}
+              className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${guide?.kind === 'group' || tourPhase === 'group-active'
+                ? 'bg-[#A78BFA] text-[#0B0B10] border-[#A78BFA]'
+                : 'bg-[#14141F] text-[#9A9EB0] border-[#EDE8DF]/15 hover:text-[#A78BFA] hover:border-[#A78BFA]/60 hover:bg-[#A78BFA]/10'
+                }`}
             >
               What's this?
             </motion.button>
@@ -1079,9 +1079,8 @@ export function CategoriesGroupsSection({
                     type="button"
                     onClick={() => setNewGroupColor(swatch)}
                     aria-label={`Select color ${swatch}`}
-                    className={`w-7 h-7 rounded-full transition-transform cursor-pointer ${
-                      newGroupColor === swatch ? 'scale-115 ring-2 ring-[#EDE8DF]' : 'opacity-75 hover:opacity-100'
-                    }`}
+                    className={`w-7 h-7 rounded-full transition-transform cursor-pointer ${newGroupColor === swatch ? 'scale-115 ring-2 ring-[#EDE8DF]' : 'opacity-75 hover:opacity-100'
+                      }`}
                     style={{ backgroundColor: swatch }}
                   />
                 ))}
@@ -1100,42 +1099,38 @@ export function CategoriesGroupsSection({
             <motion.div
               aria-hidden="true"
               initial={{
-                x: 0,
-                y: 0,
-                scaleX: 1,
-                scaleY: 1,
+                left: 0,
+                top: 0,
+                width: outlineBox.cardW,
+                height: outlineBox.cardH,
+                borderRadius: 24,
                 opacity: 0,
               }}
               animate={
                 tourPhase === 'group-shrink'
                   ? {
-                      x: outlineBox.btnLeft,
-                      y: outlineBox.btnTop,
-                      scaleX: outlineBox.btnW / outlineBox.cardW,
-                      scaleY: outlineBox.btnH / outlineBox.cardH,
-                      opacity: 0.9,
-                    }
+                    left: outlineBox.btnLeft,
+                    top: outlineBox.btnTop,
+                    width: outlineBox.btnW,
+                    height: outlineBox.btnH,
+                    borderRadius: 999,
+                    opacity: 1,
+                  }
                   : {
-                      x: 0,
-                      y: 0,
-                      scaleX: 1,
-                      scaleY: 1,
-                      opacity: 1,
-                    }
+                    left: 0,
+                    top: 0,
+                    width: outlineBox.cardW,
+                    height: outlineBox.cardH,
+                    borderRadius: 24,
+                    opacity: 1,
+                  }
               }
               transition={
                 tourPhase === 'group-shrink'
-                  ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
-                  : { duration: 0.18, ease: 'easeOut' }
+                  ? { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
+                  : { duration: 0.2, ease: 'easeOut' }
               }
-              style={{
-                left: 0,
-                top: 0,
-                width: outlineBox.cardW,
-                height: outlineBox.cardH,
-                transformOrigin: '0 0',
-              }}
-              className="pointer-events-none absolute !m-0 z-20 rounded-3xl border-2 border-[#A78BFA] box-border will-change-transform"
+              className="pointer-events-none absolute !m-0 z-20 border-2 border-[#A78BFA] box-border"
             />
           )}
         </GlassCard>
@@ -1174,15 +1169,14 @@ export function CategoriesGroupsSection({
                 className="break-inside-avoid mb-4"
               >
                 <GlassCard
-                  className={`p-4 sm:p-5 transition-all duration-500 ${
-                    isGuidedGroup
-                      ? 'bg-[#1D1633]/95 border-[#A78BFA] ring-2 ring-[#A78BFA]/70 shadow-[0_0_34px_rgba(167,139,250,0.4)]'
-                      : isCrossGroupTarget
-                        ? 'border-[var(--accent)] ring-2 ring-[var(--accent-border)] bg-[var(--accent-soft)] shadow-[0_0_32px_var(--accent-glow)]'
-                        : isHoveredGroup
-                          ? 'border-[var(--accent-border)]'
-                          : ''
-                  }`}
+                  className={`p-4 sm:p-5 transition-all duration-500 ${isGuidedGroup
+                    ? 'bg-[#1D1633]/95 border-[#A78BFA] ring-2 ring-[#A78BFA]/70 shadow-[0_0_34px_rgba(167,139,250,0.4)]'
+                    : isCrossGroupTarget
+                      ? 'border-[var(--accent)] ring-2 ring-[var(--accent-border)] bg-[var(--accent-soft)] shadow-[0_0_32px_var(--accent-glow)]'
+                      : isHoveredGroup
+                        ? 'border-[var(--accent-border)]'
+                        : ''
+                    }`}
                 >
                   {/* Group Header */}
                   <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#EDE8DF]/8">
@@ -1282,11 +1276,10 @@ export function CategoriesGroupsSection({
                                 if (el) catRowRefs.current.set(cat.id, el);
                                 else catRowRefs.current.delete(cat.id);
                               }}
-                              className={`rounded-2xl px-3 py-2.5 border transition-all duration-500 ${
-                                isGuidedCategory
-                                  ? 'bg-[var(--accent-soft)] border-[var(--accent)] ring-2 ring-[var(--accent-border)] shadow-[0_0_30px_var(--accent-glow)]'
-                                  : 'bg-[#0B0B10]/70 border-[#EDE8DF]/8 hover:border-[#EDE8DF]/18'
-                              } ${isBeingDragged ? 'opacity-30 scale-[0.98]' : ''}`}
+                              className={`rounded-2xl px-3 py-2.5 border transition-all duration-500 ${isGuidedCategory
+                                ? 'bg-[var(--accent-soft)] border-[var(--accent)] ring-2 ring-[var(--accent-border)] shadow-[0_0_30px_var(--accent-glow)]'
+                                : 'bg-[#0B0B10]/70 border-[#EDE8DF]/8 hover:border-[#EDE8DF]/18'
+                                } ${isBeingDragged ? 'opacity-30 scale-[0.98]' : ''}`}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
@@ -1315,11 +1308,10 @@ export function CategoriesGroupsSection({
                                     }}
                                     title="Change icon & name"
                                     aria-label={`Edit icon for ${cat.name}`}
-                                    className={`w-9 h-9 rounded-lg flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${
-                                      isEditing
-                                        ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
-                                        : 'bg-[#161622] text-[#EDE8DF] border-[#EDE8DF]/10 hover:border-[var(--accent-border)]'
-                                    }`}
+                                    className={`w-9 h-9 rounded-lg flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${isEditing
+                                      ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
+                                      : 'bg-[#161622] text-[#EDE8DF] border-[#EDE8DF]/10 hover:border-[var(--accent-border)]'
+                                      }`}
                                   >
                                     <CategoryIcon
                                       name={isEditing ? catIconDraft : cat.icon}
@@ -1397,11 +1389,10 @@ export function CategoriesGroupsSection({
                                       })
                                     }
                                     title="Toggle Rare Purchase (one-off semester expense)"
-                                    className={`min-h-[38px] px-2 rounded-lg text-[10px] font-semibold border cursor-pointer transition-colors ${
-                                      cat.lumpy
-                                        ? 'bg-[#A78BFA]/18 border-[#A78BFA]/40 text-[#A78BFA]'
-                                        : 'bg-transparent border-[#EDE8DF]/10 text-[#8E92A4] hover:text-[#EDE8DF]'
-                                    }`}
+                                    className={`min-h-[38px] px-2 rounded-lg text-[10px] font-semibold border cursor-pointer transition-colors ${cat.lumpy
+                                      ? 'bg-[#A78BFA]/18 border-[#A78BFA]/40 text-[#A78BFA]'
+                                      : 'bg-transparent border-[#EDE8DF]/10 text-[#8E92A4] hover:text-[#EDE8DF]'
+                                      }`}
                                   >
                                     Rare
                                   </button>
@@ -1418,11 +1409,10 @@ export function CategoriesGroupsSection({
                                       }
                                     }}
                                     aria-label={`Edit ${cat.name}`}
-                                    className={`min-w-[38px] min-h-[38px] rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
-                                      isEditing
-                                        ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                                        : 'text-[#8E92A4] hover:text-[#EDE8DF] hover:bg-[#EDE8DF]/8'
-                                    }`}
+                                    className={`min-w-[38px] min-h-[38px] rounded-lg flex items-center justify-center cursor-pointer transition-colors ${isEditing
+                                      ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                                      : 'text-[#8E92A4] hover:text-[#EDE8DF] hover:bg-[#EDE8DF]/8'
+                                      }`}
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                   </button>
