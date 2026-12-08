@@ -5,7 +5,7 @@ This runbook deploys **ExpenseFLOW** as a multi-user personal finance app capped
 - **Frontend Hosting & Headers:** Cloudflare Pages (Free)
 - **Bot Protection:** Cloudflare Turnstile (Free)
 - **PostgreSQL + Auth + RLS + Edge Function:** Supabase (Free)
-- **CI & Encrypted Backups:** GitHub Actions + private artifacts (`30-day` retention)
+- **CI Security & Build Gate:** GitHub Actions (`.github/workflows/ci.yml`)
 
 ---
 
@@ -14,7 +14,6 @@ This runbook deploys **ExpenseFLOW** as a multi-user personal finance app capped
 1. Create a free Supabase project and save:
    - Project URL (`VITE_SUPABASE_URL`)
    - Publishable anon key (`VITE_SUPABASE_PUBLISHABLE_KEY`)
-   - Direct Postgres connection URI (`Settings → Database → Connection string → URI`) for nightly backups (`SUPABASE_DB_URL`).
 
 2. Open **Supabase SQL Editor** and execute the migrations strictly in order:
    1. `supabase/migrations/001_schema.sql`
@@ -77,16 +76,12 @@ Follow [`supabase/SETUP_SUPERUSER.md`](./supabase/SETUP_SUPERUSER.md) after depl
 
 ---
 
-## 4. Nightly Encrypted Backups & Restore Drill (GitHub Actions)
+## 4. GitHub Actions CI & User-Managed Exports
 
 In **GitHub Repository → Settings → Secrets and variables → Actions**:
-- Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY` (used by `.github/workflows/ci.yml`).
-- Secrets (used by `.github/workflows/backup.yml`):
-  - `SUPABASE_DB_URL`
-  - `BACKUP_GPG_PASSPHRASE`
+- Variables (used by `.github/workflows/ci.yml`):
+  - `VITE_SUPABASE_URL`
+  - `VITE_SUPABASE_PUBLISHABLE_KEY`
+  - `VITE_TURNSTILE_SITE_KEY`
 
-To restore a backup artifact locally or into a fresh Postgres database:
-```bash
-gpg --decrypt expenseflow_latest.dump.gpg > restored.dump
-pg_restore --clean --if-exists --no-owner --no-privileges -d "$TARGET_DB_URL" restored.dump
-```
+ExpenseFLOW operates without automated database backups. Users manage their own independent backups via **Manage → Data** (`Export PDF Statement`, `CSV`, and `JSON Backup`).
