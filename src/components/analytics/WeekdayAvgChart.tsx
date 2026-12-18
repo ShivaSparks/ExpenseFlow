@@ -50,9 +50,9 @@ function CustomWeekdayTooltip({
 
 export function WeekdayAvgChart({ data, theme = 'default' }: WeekdayAvgChartProps) {
   const isSpidey = theme === 'spiderman';
-  const accent = isSpidey ? '#EF4444' : '#C6FF3D';
-  const activeFill = isSpidey ? '#F87171' : '#E2FF70';
-  const activeStroke = isSpidey ? '#FECACA' : '#F5FFCC';
+  const accent = isSpidey ? '#E11D48' : '#C6FF3D';
+  const activeFill = isSpidey ? '#FB7185' : '#E2FF70';
+  const activeStroke = isSpidey ? '#FDA4AF' : '#F5FFCC';
   const chartData: WeekdayChartDatum[] = useMemo(
     () =>
       data.map((d) => ({

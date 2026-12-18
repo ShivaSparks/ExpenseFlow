@@ -57,7 +57,7 @@ export function MonthWheel({
   embedded = false,
 }: MonthWheelProps) {
   const isSpidey = theme === 'spiderman';
-  const accent = isSpidey && status === 'lime' ? '#EF4444' : STATUS_ACCENT[status];
+  const accent = isSpidey && status === 'lime' ? '#E11D48' : STATUS_ACCENT[status];
   const focalInk = isSpidey ? '#FFFFFF' : '#0B0B10';
   const selectedIndex = Math.max(0, months.indexOf(selectedMonth));
 

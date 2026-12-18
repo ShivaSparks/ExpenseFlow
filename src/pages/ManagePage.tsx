@@ -21,7 +21,7 @@ interface ManagePageProps {
   profile: UserProfile;
   selectedMonth: string;
   theme: AppTheme;
-  onSelectTheme: (theme: AppTheme) => void;
+  onSelectTheme: (theme: AppTheme, origin?: { x: number; y: number }) => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   onOpenQuickAdd: () => void;
   categoriesHighlightKey?: number;

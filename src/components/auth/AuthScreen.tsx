@@ -112,7 +112,7 @@ export function AuthScreen({ availability, onContinueLocal }: AuthScreenProps) {
 
   const previewEntries = useMemo(() => generateDemoEntries(), []);
   const previewProfile = useMemo(
-    () => ({ ...DEFAULT_PROFILE, name: 'Demo Account' }),
+    () => ({ ...DEFAULT_PROFILE, name: 'Human' }),
     []
   );
 

@@ -21,7 +21,7 @@ export function MonthTransitionEffect({
   status,
   theme = 'default',
 }: MonthTransitionEffectProps) {
-  const color = theme === 'spiderman' && status === 'lime' ? '#EF4444' : GLOW_HEX[status];
+  const color = theme === 'spiderman' && status === 'lime' ? '#E11D48' : GLOW_HEX[status];
 
   return (
     <AnimatePresence>

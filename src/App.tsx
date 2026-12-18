@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AuthScreen } from './components/auth/AuthScreen';
 import {
@@ -94,13 +95,112 @@ export function App() {
   const [panicRevealCount, setPanicRevealCount] = useState(0);
   const panicTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [webSling, setWebSling] = useState<WebSlingShot | null>(null);
-  const [swingPull, setSwingPull] = useState<{ x: number; y: number; rot: number }>({
+  const [swingPull, setSwingPull] = useState<{ x: number; y: number; rot: number; dir: number }>({
     x: 0,
     y: 10,
     rot: 0,
+    dir: 1,
   });
+  const [themeWaveOrigin, setThemeWaveOrigin] = useState<{
+    x: number;
+    y: number;
+    targetTheme: AppTheme;
+  } | null>(null);
   const slingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const slingSeqRef = useRef(0);
+
+  const handleSelectTheme = useCallback(
+    (nextTheme: AppTheme, origin?: { x: number; y: number }) => {
+      if (nextTheme === theme) return;
+
+      const docWithVt = document as Document & {
+        startViewTransition?: (update: () => void) => {
+          ready: Promise<void>;
+          finished: Promise<void>;
+        };
+      };
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (!docWithVt.startViewTransition || prefersReducedMotion) {
+        setTheme(nextTheme);
+        return;
+      }
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const x = origin?.x ?? vw / 2;
+      const y = origin?.y ?? vh / 2;
+      const maxRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
+      const targetScale = Math.max(1, maxRadius / 112);
+
+      document.documentElement.dataset.themeTransition = 'true';
+
+      const transition = docWithVt.startViewTransition(() => {
+        document.documentElement.dataset.theme = nextTheme;
+        flushSync(() => {
+          setThemeWaveOrigin({ x, y, targetTheme: nextTheme });
+          setTheme(nextTheme);
+        });
+      });
+
+      const timing = {
+        duration: 860,
+        easing: 'cubic-bezier(0.35, 0.05, 0.25, 1)',
+      } as const;
+
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${maxRadius}px at ${x}px ${y}px)`,
+              ],
+              filter: ['brightness(1.16) saturate(1.14)', 'brightness(1) saturate(1)'],
+            },
+            {
+              ...timing,
+              pseudoElement: '::view-transition-new(root)',
+            }
+          );
+
+          document.documentElement.animate(
+            {
+              filter: ['brightness(1)', 'brightness(0.7)'],
+              opacity: [1, 0.85],
+            },
+            {
+              ...timing,
+              pseudoElement: '::view-transition-old(root)',
+            }
+          );
+
+          document.documentElement.animate(
+            {
+              transform: ['scale(0.05)', `scale(${targetScale.toFixed(3)})`],
+              opacity: [0.95, 0.85, 0],
+            },
+            {
+              ...timing,
+              pseudoElement: '::view-transition-new(theme-wave)',
+            }
+          );
+        })
+        .catch(() => {
+          // Ignore transition abort if interrupted by rapid clicks
+        });
+
+      transition.finished.finally(() => {
+        delete document.documentElement.dataset.themeTransition;
+        setThemeWaveOrigin(null);
+      });
+    },
+    [theme]
+  );
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -317,43 +417,56 @@ export function App() {
       if (theme === 'spiderman') {
         const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
         const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
-        const buttonPos = origin ?? { x: vw * 0.5, y: 36 };
+        const buttonPos = origin ?? { x: vw * 0.5, y: vh - 44 };
         const isBottomNav = buttonPos.y > vh * 0.5;
 
-        // Shoot realistic web string across the screen to land & stick onto the clicked button
-        const from = isBottomNav
-          ? {
-            x: buttonPos.x < vw * 0.5 ? vw * 0.76 : vw * 0.24,
-            y: 88,
-          }
-          : {
-            x:
-              nextPage === 'dashboard'
-                ? vw * 0.18
-                : nextPage === 'analytics'
-                  ? vw * 0.82
-                  : vw * 0.22,
-            y: vh - 24,
+        const tabOrder: Record<AppPage, number> = { dashboard: 0, analytics: 1, manage: 2 };
+        const dir = tabOrder[nextPage] >= tabOrder[page] ? 1 : -1;
+
+        if (isBottomNav) {
+          // Mobile: shoot from tapped bottom tab up to top web medallion, then sweep across as the screen drags horizontally
+          const toStart = {
+            x: dir > 0 ? vw * 0.78 : vw * 0.22,
+            y: 92,
+          };
+          const toEnd = {
+            x: dir > 0 ? vw * 0.24 : vw * 0.76,
+            y: 92,
           };
 
-        const dx = buttonPos.x - from.x;
-        const dy = buttonPos.y - from.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        // Drag the incoming page from the anchor end toward the stuck web on the button
-        setSwingPull({
-          x: -(dx / dist) * 145,
-          y: -(dy / dist) * 125,
-          rot: (dx / dist) * -2.2,
-        });
+          setSwingPull({ x: dir * vw * 1.0, y: 26, rot: dir * 4.2, dir });
 
-        const id = ++slingSeqRef.current;
-        setWebSling({ id, from, to: buttonPos });
-        if (slingTimerRef.current) clearTimeout(slingTimerRef.current);
-        slingTimerRef.current = setTimeout(() => {
-          setWebSling(null);
-        }, 1150);
+          const id = ++slingSeqRef.current;
+          setWebSling({
+            id,
+            from: buttonPos,
+            to: toStart,
+            toEnd,
+            bow: dir * 48,
+            showMedallion: true,
+          });
+          if (slingTimerRef.current) clearTimeout(slingTimerRef.current);
+          slingTimerRef.current = setTimeout(() => {
+            setWebSling(null);
+          }, 820);
+        } else {
+          // Laptop/Desktop: shoot up to the clicked top-bar pill and pull page crisply
+          const from = {
+            x: nextPage === 'dashboard' ? vw * 0.24 : nextPage === 'analytics' ? vw * 0.5 : vw * 0.76,
+            y: vh - 28,
+          };
+
+          setSwingPull({ x: dir * 64, y: -10, rot: dir * -1.2, dir });
+
+          const id = ++slingSeqRef.current;
+          setWebSling({ id, from, to: buttonPos, toEnd: buttonPos, bow: dir * 22, showMedallion: true });
+          if (slingTimerRef.current) clearTimeout(slingTimerRef.current);
+          slingTimerRef.current = setTimeout(() => {
+            setWebSling(null);
+          }, 760);
+        }
       } else {
-        setSwingPull({ x: 0, y: 10, rot: 0 });
+        setSwingPull({ x: 0, y: 10, rot: 0, dir: 1 });
       }
 
       setPage(nextPage);
@@ -490,6 +603,19 @@ export function App() {
             profile={store.profile}
             theme={theme}
             onNotify={(msg, tone) => notify(msg, tone)}
+            onSpideyBadgeClick={(badgeOrigin) => {
+              const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+              const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+              const id = ++slingSeqRef.current;
+              setWebSling({
+                id,
+                from: { x: vw * 0.2, y: vh - 40 },
+                to: badgeOrigin,
+                showMedallion: true,
+              });
+              if (slingTimerRef.current) clearTimeout(slingTimerRef.current);
+              slingTimerRef.current = setTimeout(() => setWebSling(null), 780);
+            }}
             onSignedOut={() => {
               if (!isSupabaseConfigured) {
                 setLocalSignedOut(true);
@@ -523,56 +649,112 @@ export function App() {
                 <div className="h-64 rounded-3xl bg-[#EDE8DF]/5" />
               </div>
             ) : (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={isMobileViewport ? page : `${page}-${selectedMonth}`}
-                  className={isMobileViewport ? undefined : 'origin-top min-[1101px]:origin-top-left'}
-                  initial={
-                    isMobileViewport && transitionKindRef.current === 'month'
-                      ? false
-                      : transitionKindRef.current === 'month'
-                        ? {
-                          opacity: 0,
-                          scale: 0.93,
-                          y: -24,
-                          x: monthDir * 26,
-                        }
-                        : theme === 'spiderman'
-                          ? {
-                            opacity: 0.15,
-                            x: swingPull.x,
-                            y: swingPull.y,
-                            rotate: swingPull.rot,
-                            scale: 0.96,
-                          }
-                          : { opacity: 0, y: 10 }
-                  }
-                  animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
-                  exit={
-                    isMobileViewport && transitionKindRef.current === 'month'
-                      ? undefined
-                      : transitionKindRef.current === 'month'
-                        ? {
-                          opacity: 0,
-                          scale: 0.96,
-                          y: 12,
-                          x: -monthDir * 16,
-                          transition: { duration: 0.14 },
-                        }
-                        : theme === 'spiderman'
-                          ? { opacity: 0, scale: 0.97, transition: { duration: 0.12 } }
-                          : { opacity: 0, y: -8 }
-                  }
-                  transition={
-                    isMobileViewport && transitionKindRef.current === 'month'
-                      ? { duration: 0 }
-                      : transitionKindRef.current === 'month'
-                        ? { type: 'spring', stiffness: 280, damping: 26, mass: 0.85 }
-                        : theme === 'spiderman'
-                          ? { type: 'spring', stiffness: 220, damping: 24, mass: 0.9 }
-                          : { duration: 0.2, ease: 'easeOut' }
-                  }
+              <div className="relative">
+                <AnimatePresence
+                  mode={isMobileViewport && theme === 'spiderman' ? 'popLayout' : 'wait'}
+                  initial={false}
+                  custom={swingPull.dir}
                 >
+                  <motion.div
+                    key={isMobileViewport ? page : `${page}-${selectedMonth}`}
+                    custom={swingPull.dir}
+                    className={
+                      isMobileViewport
+                        ? theme === 'spiderman'
+                          ? 'origin-top w-full'
+                          : undefined
+                        : 'origin-top min-[1101px]:origin-top-left'
+                    }
+                    variants={
+                      isMobileViewport && theme === 'spiderman' && transitionKindRef.current !== 'month'
+                        ? {
+                            enter: (dir: number) => ({
+                              opacity: 0.25,
+                              x: dir * (typeof window !== 'undefined' ? window.innerWidth : 390),
+                              y: 26,
+                              rotate: dir * 4.2,
+                              scale: 0.94,
+                            }),
+                            center: {
+                              opacity: 1,
+                              x: 0,
+                              y: 0,
+                              rotate: 0,
+                              scale: 1,
+                              transition: {
+                                type: 'spring',
+                                stiffness: 195,
+                                damping: 20,
+                                mass: 1.15,
+                              },
+                            },
+                            exit: (dir: number) => ({
+                              opacity: 0.08,
+                              x: -dir * (typeof window !== 'undefined' ? window.innerWidth : 390),
+                              y: -22,
+                              rotate: -dir * 4.5,
+                              scale: 0.92,
+                              transition: { duration: 0.48, ease: [0.32, 0, 0.2, 1] },
+                            }),
+                          }
+                        : undefined
+                    }
+                    initial={
+                      isMobileViewport && theme === 'spiderman' && transitionKindRef.current !== 'month'
+                        ? 'enter'
+                        : isMobileViewport && transitionKindRef.current === 'month'
+                          ? false
+                          : transitionKindRef.current === 'month'
+                            ? {
+                              opacity: 0,
+                              scale: 0.93,
+                              y: -24,
+                              x: monthDir * 26,
+                            }
+                            : theme === 'spiderman'
+                              ? {
+                                opacity: 0.15,
+                                x: swingPull.x,
+                                y: swingPull.y,
+                                rotate: swingPull.rot,
+                                scale: 0.96,
+                              }
+                              : { opacity: 0, y: 10 }
+                    }
+                    animate={
+                      isMobileViewport && theme === 'spiderman' && transitionKindRef.current !== 'month'
+                        ? 'center'
+                        : { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }
+                    }
+                    exit={
+                      isMobileViewport && theme === 'spiderman' && transitionKindRef.current !== 'month'
+                        ? 'exit'
+                        : isMobileViewport && transitionKindRef.current === 'month'
+                          ? undefined
+                          : transitionKindRef.current === 'month'
+                            ? {
+                              opacity: 0,
+                              scale: 0.96,
+                              y: 12,
+                              x: -monthDir * 16,
+                              transition: { duration: 0.14 },
+                            }
+                            : theme === 'spiderman'
+                              ? { opacity: 0, scale: 0.97, transition: { duration: 0.12 } }
+                              : { opacity: 0, y: -8 }
+                    }
+                    transition={
+                      isMobileViewport && theme === 'spiderman' && transitionKindRef.current !== 'month'
+                        ? undefined
+                        : isMobileViewport && transitionKindRef.current === 'month'
+                          ? { duration: 0 }
+                          : transitionKindRef.current === 'month'
+                            ? { type: 'spring', stiffness: 280, damping: 26, mass: 0.85 }
+                            : theme === 'spiderman'
+                              ? { type: 'spring', stiffness: 340, damping: 28, mass: 0.75 }
+                              : { duration: 0.2, ease: 'easeOut' }
+                    }
+                  >
                   <Suspense
                     fallback={
                       <div className="space-y-4 animate-pulse">
@@ -639,7 +821,7 @@ export function App() {
                             isMobileViewport ? secondaryWave.stageMonths.budgetRing : selectedMonth
                           }
                           theme={theme}
-                          onSelectTheme={setTheme}
+                          onSelectTheme={handleSelectTheme}
                           searchInputRef={searchInputRef}
                           onOpenQuickAdd={() => setQuickAddOpen(true)}
                           categoriesHighlightKey={categoriesHighlightKey}
@@ -651,6 +833,7 @@ export function App() {
                   </Suspense>
                 </motion.div>
               </AnimatePresence>
+              </div>
             )}
           </main>
 
@@ -658,6 +841,7 @@ export function App() {
             page={page}
             onNavigate={handleNavigate}
             onOpenQuickAdd={() => setQuickAddOpen(true)}
+            theme={theme}
           />
 
           <QuickAddOverlay
@@ -665,6 +849,7 @@ export function App() {
             onClose={() => setQuickAddOpen(false)}
             categories={store.activeCategories}
             entries={store.entries}
+            theme={theme}
             onSaved={(msg) => notify(msg, 'lime')}
             onAddCategory={() => {
               setQuickAddOpen(false);
@@ -714,6 +899,24 @@ export function App() {
           )}
 
           <ToastHost toasts={toasts} onDismiss={dismissToast} />
+
+          {themeWaveOrigin && (
+            <div
+              aria-hidden="true"
+              style={{
+                left: themeWaveOrigin.x - 120,
+                top: themeWaveOrigin.y - 120,
+                width: 240,
+                height: 240,
+                viewTransitionName: 'theme-wave',
+                background:
+                  themeWaveOrigin.targetTheme === 'spiderman'
+                    ? 'radial-gradient(circle, transparent 68%, rgba(225, 29, 72, 0.58) 84%, rgba(59, 130, 246, 0.42) 94%, transparent 100%)'
+                    : 'radial-gradient(circle, transparent 68%, rgba(198, 255, 61, 0.58) 86%, rgba(56, 189, 248, 0.35) 95%, transparent 100%)',
+              }}
+              className="fixed rounded-full pointer-events-none"
+            />
+          )}
         </div>
       </MotionConfig>
     </ErrorBoundary>

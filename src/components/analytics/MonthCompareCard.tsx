@@ -14,7 +14,7 @@ export function MonthCompareCard({ comparison, theme = 'default' }: MonthCompare
   const isSpidey = theme === 'spiderman';
   const isDown = comparison.deltaPaise <= 0;
   const downColor = isSpidey ? '#3B82F6' : '#C6FF3D';
-  const upColor = isSpidey ? '#EF4444' : '#FF5A5F';
+  const upColor = isSpidey ? '#E11D48' : '#FF5A5F';
   const deltaColor = isDown ? downColor : upColor;
 
   return (

@@ -10,8 +10,9 @@ import {
   rupeesToPaise,
 } from '../../lib/format';
 import { CategoryIcon } from '../../lib/icons';
-import type { Category, Entry } from '../../types/domain';
+import type { AppTheme, Category, Entry } from '../../types/domain';
 import { MiniCalendar } from '../ui/MiniCalendar';
+import { TinySpiderIcon } from '../ui/SpiderMotifs';
 
 interface QuickAddOverlayProps {
   open: boolean;
@@ -20,6 +21,7 @@ interface QuickAddOverlayProps {
   entries: Entry[];
   onSaved: (message: string) => void;
   onAddCategory?: () => void;
+  theme?: AppTheme;
 }
 
 const AMOUNT_PRESETS = [50, 80, 100, 200, 500];
@@ -31,7 +33,9 @@ export function QuickAddOverlay({
   entries,
   onSaved,
   onAddCategory,
+  theme = 'default',
 }: QuickAddOverlayProps) {
+  const isSpidey = theme === 'spiderman';
   const [amountInput, setAmountInput] = useState('');
   const [categoryId, setCategoryId] = useState<string>('');
   const [date, setDate] = useState(getTodayString());
@@ -186,8 +190,20 @@ export function QuickAddOverlay({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98, transition: { duration: 0.12 } }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="w-full min-[700px]:w-[470px] rounded-t-3xl min-[700px]:rounded-3xl bg-[#13141C] border border-[#EDE8DF]/15 p-5 sm:p-6 shadow-[0_32px_90px_rgba(0,0,0,0.92)] max-h-[92dvh] overflow-y-auto no-scrollbar"
+              className={`relative w-full min-[700px]:w-[470px] rounded-t-3xl min-[700px]:rounded-3xl bg-[#101116] p-5 sm:p-6 shadow-[0_32px_90px_rgba(0,0,0,0.92)] max-h-[92dvh] overflow-y-auto no-scrollbar border ${
+                isSpidey ? 'border-[#E11D48]/30' : 'border-[#EDE8DF]/15'
+              }`}
             >
+              {/* Dangling mini spider motif at top center of modal */}
+              {isSpidey && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none flex flex-col items-center -mt-3 mb-1"
+                >
+                  <div className="w-[1px] h-3.5 bg-white/55" />
+                  <TinySpiderIcon className="w-3.5 h-3.5 text-[#E11D48] -mt-0.5 rotate-180" />
+                </div>
+              )}
               <div className="flex items-center justify-between mb-3.5">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent-glow)]" />

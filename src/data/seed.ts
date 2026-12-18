@@ -179,5 +179,30 @@ export function generateDemoEntries(now: Date = new Date()): Entry[] {
     pushEntry(todayStr, 'cat-auto', 90, 'Auto from Potheri gate', 18);
   }
 
+  // Calibrate current month's landing-page preview totals:
+  // ~₹6,000 overall, ~₹1,500 Zomato (top leak), ~₹1,000 Java, realistic rounded ₹5 increments
+  const currentMonthPrefix = todayStr.slice(0, 7);
+  const scaleMonthBucket = (catIds: string[], targetRupees: number) => {
+    const matches = entries.filter(
+      (e) => e.date.startsWith(currentMonthPrefix) && catIds.includes(e.categoryId)
+    );
+    const currentRupees = matches.reduce((sum, e) => sum + e.amountPaise / 100, 0);
+    if (matches.length === 0 || currentRupees <= 0) return;
+
+    const ratio = targetRupees / currentRupees;
+    for (const item of matches) {
+      const scaled = Math.max(15, Math.round(((item.amountPaise / 100) * ratio) / 5) * 5);
+      item.amountPaise = scaled * 100;
+    }
+  };
+
+  scaleMonthBucket(['cat-zomato'], 1510);
+  scaleMonthBucket(['cat-java'], 995);
+  scaleMonthBucket(['cat-outing'], 1180);
+  scaleMonthBucket(['cat-auto'], 890);
+  scaleMonthBucket(['cat-vending'], 610);
+  scaleMonthBucket(['cat-misc'], 475);
+  scaleMonthBucket(['cat-bus'], 340);
+
   return entries.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 }

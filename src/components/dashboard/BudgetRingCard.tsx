@@ -49,8 +49,8 @@ export const BudgetRingCard = memo(function BudgetRingCard({ metrics, excludeLum
   const meta =
     theme === 'spiderman' && metrics.status === 'lime'
       ? {
-          color: '#EF4444',
-          pillBg: 'rgba(239, 68, 68, 0.14)',
+          color: '#E11D48',
+          pillBg: 'rgba(225, 29, 72, 0.14)',
           pillBorder: 'rgba(59, 130, 246, 0.42)',
           label: 'On Pace',
         }

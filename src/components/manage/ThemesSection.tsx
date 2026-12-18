@@ -1,10 +1,12 @@
 import { Check, Palette } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { AppTheme } from '../../types/domain';
 import { GlassCard } from '../ui/GlassCard';
+import { CornerCobweb, SpiderManMaskBadge } from '../ui/SpiderMotifs';
 
 interface ThemesSectionProps {
   theme: AppTheme;
-  onSelectTheme: (theme: AppTheme) => void;
+  onSelectTheme: (theme: AppTheme, origin?: { x: number; y: number }) => void;
   onNotify: (message: string, tone?: 'lime' | 'neutral' | 'coral') => void;
 }
 
@@ -27,31 +29,22 @@ const THEME_PRESETS: ThemePresetMeta[] = [
   {
     id: 'spiderman',
     name: 'Spider-Man',
-    tagline: 'Deep suit navy, crimson red & webbed highlights',
-    swatches: ['#070A14', '#EF4444', '#2563EB'],
-    badgeColor: '#EF4444',
+    tagline: 'Pure obsidian surfaces, crimson glow & silk web transitions',
+    swatches: ['#050507', '#E11D48', '#3B82F6'],
+    badgeColor: '#E11D48',
   },
 ];
 
-function SpiderMark({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <circle cx="12" cy="10" r="2.1" fill="currentColor" />
-      <ellipse cx="12" cy="14.6" rx="2.7" ry="3.4" fill="currentColor" />
-      <path
-        d="M9.5 10.5L5.2 6.8M9.3 12.2L4.2 11.4M9.5 14L4.6 16.8M10.4 15.8L7.2 20.2M14.5 10.5L18.8 6.8M14.7 12.2L19.8 11.4M14.5 14L19.4 16.8M13.6 15.8L16.8 20.2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export function ThemesSection({ theme, onSelectTheme, onNotify }: ThemesSectionProps) {
-  const handleSelect = (preset: ThemePresetMeta) => {
+  const handleSelect = (preset: ThemePresetMeta, event: React.MouseEvent<HTMLButtonElement>) => {
     if (theme === preset.id) return;
-    onSelectTheme(preset.id);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const hasPointerCoords = event.clientX !== 0 || event.clientY !== 0;
+    const origin = hasPointerCoords
+      ? { x: event.clientX, y: event.clientY }
+      : { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+
+    onSelectTheme(preset.id, origin);
     onNotify(`Switched to ${preset.name} theme`, preset.id === 'spiderman' ? 'coral' : 'lime');
   };
 
@@ -68,28 +61,29 @@ export function ThemesSection({ theme, onSelectTheme, onNotify }: ThemesSectionP
           const isSpidey = preset.id === 'spiderman';
 
           return (
-            <button
+            <motion.button
               key={preset.id}
               type="button"
-              onClick={() => handleSelect(preset)}
+              whileTap={{ scale: 0.97 }}
+              onClick={(e) => handleSelect(preset, e)}
               aria-pressed={active}
               className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all cursor-pointer ${
                 active
                   ? isSpidey
-                    ? 'border-[#EF4444] bg-[#160B14]/90 ring-2 ring-[#EF4444]/40 shadow-[0_0_28px_rgba(239,68,68,0.24)]'
+                    ? 'border-[#E11D48] bg-[#0D0A0E] ring-2 ring-[#E11D48]/40 shadow-[0_0_28px_rgba(225,29,72,0.26)]'
                     : 'border-[#C6FF3D] bg-[#141A10]/90 ring-2 ring-[#C6FF3D]/35 shadow-[0_0_28px_rgba(198,255,61,0.18)]'
                   : 'border-[#EDE8DF]/10 bg-[#0B0B10]/70 hover:border-[#EDE8DF]/25'
               }`}
             >
-              {/* Subtle corner emblem for Spider-Man */}
+              {/* Subtle corner cobweb for Spider-Man card */}
               {isSpidey && (
-                <SpiderMark className="absolute -right-2 -bottom-2 w-20 h-20 text-[#EF4444]/10 group-hover:text-[#EF4444]/18 transition-colors pointer-events-none" />
+                <CornerCobweb className="absolute right-0 top-0 w-24 h-24 text-white/15 group-hover:text-white/25 transition-colors pointer-events-none" />
               )}
 
               <div className="relative flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    {isSpidey && <SpiderMark className="w-4 h-4 text-[#EF4444]" />}
+                    {isSpidey && <SpiderManMaskBadge className="w-5 h-5 shrink-0" />}
                     <span className="font-sans text-base font-semibold text-[#EDE8DF]">
                       {preset.name}
                     </span>
@@ -101,7 +95,7 @@ export function ThemesSection({ theme, onSelectTheme, onNotify }: ThemesSectionP
                   className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
                     active
                       ? isSpidey
-                        ? 'bg-[#EF4444] border-[#EF4444] text-white'
+                        ? 'bg-[#E11D48] border-[#E11D48] text-white'
                         : 'bg-[#C6FF3D] border-[#C6FF3D] text-[#0B0B10]'
                       : 'border-[#EDE8DF]/15 bg-transparent text-transparent'
                   }`}
@@ -123,7 +117,7 @@ export function ThemesSection({ theme, onSelectTheme, onNotify }: ThemesSectionP
                   {active ? 'Active' : 'Apply'}
                 </span>
               </div>
-            </button>
+            </motion.button>
           );
         })}
       </div>

@@ -44,7 +44,7 @@ export const WeekStripCard = memo(function WeekStripCard({
   theme = 'default',
 }: WeekStripCardProps) {
   const isSpidey = theme === 'spiderman';
-  const todayAccent = isSpidey ? '#EF4444' : '#C6FF3D';
+  const todayAccent = isSpidey ? '#E11D48' : '#C6FF3D';
   const weekTotalPaise = days.reduce((sum, d) => sum + d.amountPaise, 0);
   const animatedWeekTotal = useCountUp(weekTotalPaise, 420);
   const maxDayPaise = Math.max(1, ...days.map((d) => d.amountPaise));

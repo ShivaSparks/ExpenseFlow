@@ -16,8 +16,8 @@ function getIntensityColor(amountPaise: number, maxPaise: number, isSpidey: bool
   if (isSpidey) {
     if (ratio < 0.25) return 'rgba(59, 130, 246, 0.36)';
     if (ratio < 0.5) return 'rgba(59, 130, 246, 0.72)';
-    if (ratio < 0.78) return '#EF4444';
-    return '#FF2E4C';
+    if (ratio < 0.78) return '#E11D48';
+    return '#FB7185';
   }
   if (ratio < 0.25) return 'rgba(198, 255, 61, 0.28)';
   if (ratio < 0.5) return 'rgba(198, 255, 61, 0.58)';

@@ -21,7 +21,7 @@ export const PaceCard = memo(function PaceCard({ metrics, theme = 'default' }: P
   const animatedDeltaAbs = useCountUp(Math.abs(metrics.paceDeltaPaise), 420);
   const animatedDailyAvg = useCountUp(metrics.dailyAvgPaise, 420);
   const color =
-    theme === 'spiderman' && metrics.status === 'lime' ? '#EF4444' : STATUS_COLOR[metrics.status];
+    theme === 'spiderman' && metrics.status === 'lime' ? '#E11D48' : STATUS_COLOR[metrics.status];
   const isUnder = metrics.paceDeltaPaise <= 0;
 
   return (

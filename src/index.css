@@ -29,17 +29,20 @@
 }
 
 html[data-theme='spiderman'] {
-  --bg-canvas: #090B12;
-  --bg-elevated: #111420;
-  --surface-glass: #111420;
-  --surface-glass-hover: #171B2B;
-  --border-hairline: rgba(237, 232, 223, 0.10);
-  --border-strong: rgba(239, 68, 68, 0.34);
-  --accent: #EF4444;
+  --bg-canvas: #050507;
+  --bg-elevated: #0E0F14;
+  --surface-glass: #101116;
+  --surface-glass-hover: #161820;
+  --border-hairline: rgba(225, 29, 72, 0.16);
+  --border-strong: rgba(225, 29, 72, 0.46);
+  --text-primary: #F4F5F8;
+  --text-secondary: #8E93A6;
+  --text-muted: #585D70;
+  --accent: #E11D48;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(239, 68, 68, 0.14);
-  --accent-border: rgba(239, 68, 68, 0.44);
-  --accent-glow: rgba(239, 68, 68, 0.18);
+  --accent-soft: rgba(225, 29, 72, 0.15);
+  --accent-border: rgba(225, 29, 72, 0.48);
+  --accent-glow: rgba(225, 29, 72, 0.32);
   --accent-secondary: #3B82F6;
 }
 
@@ -81,6 +84,42 @@ body {
     background: var(--surface-glass);
     border: 1px solid var(--border-hairline);
   }
+}
+
+html[data-theme='spiderman'] .glass-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Smooth circular View Transition ripple when switching themes */
+html[data-theme-transition='true']::view-transition-old(root),
+html[data-theme-transition='true']::view-transition-new(root),
+html[data-theme-transition='true']::view-transition-old(theme-wave),
+html[data-theme-transition='true']::view-transition-new(theme-wave) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition='true']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition='true']::view-transition-new(root) {
+  z-index: 9998;
+}
+
+html[data-theme-transition='true']::view-transition-group(theme-wave) {
+  z-index: 9999;
+  pointer-events: none;
+}
+
+html[data-theme-transition='true']::view-transition-old(theme-wave) {
+  opacity: 0;
+}
+
+html[data-theme-transition='true'] *,
+html[data-theme-transition='true'] *::before,
+html[data-theme-transition='true'] *::after {
+  transition: none !important;
 }
 
 /* Hide native bright number input spinners */
